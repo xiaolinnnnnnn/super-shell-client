@@ -1,0 +1,146 @@
+/* XLSSH · 服务器表单
+ * 一期形态变更：不再从左侧栏弹出，而是与设置一样的居中对话框（D-14）。 */
+
+.xl-serverform {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 48px));
+  max-height: min(76vh, 720px);
+  margin-top: 10vh;
+  overflow: hidden;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-lg);
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-md);
+  animation: xl-rise var(--xl-dur) var(--xl-ease);
+}
+
+.xl-serverform__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 1px solid var(--xl-border);
+}
+
+.xl-serverform__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-serverform__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 16px 16px;
+}
+
+.xl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.xl-field-row {
+  display: flex;
+  gap: 8px;
+}
+
+.xl-field--grow {
+  flex: 1 1 auto;
+}
+
+.xl-field--port {
+  flex: 0 0 76px;
+}
+
+.xl-field__label {
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-field__required {
+  color: var(--xl-error);
+}
+
+.xl-field__control {
+  width: 100%;
+}
+
+.xl-field__hint {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  line-height: var(--xl-lh-ui);
+}
+
+.xl-field__error {
+  color: var(--xl-error);
+  font-size: var(--xl-fs-xs);
+  line-height: var(--xl-lh-ui);
+}
+
+.xl-swatches {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.xl-swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  outline-offset: 2px;
+  transition: transform var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-swatch:hover {
+  transform: scale(1.12);
+}
+
+.xl-swatch:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+}
+
+.xl-swatch.is-selected {
+  border-color: var(--xl-bg-editor);
+  box-shadow: 0 0 0 1px var(--xl-fg-muted);
+}
+
+.xl-serverform__probe {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-serverform__probe.is-ok {
+  color: var(--xl-success);
+}
+
+.xl-serverform__probe.is-fail {
+  color: var(--xl-error);
+}
+
+.xl-serverform__footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--xl-border);
+}
+
+.xl-serverform__footer-right {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}

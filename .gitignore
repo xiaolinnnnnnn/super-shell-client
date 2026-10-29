@@ -1,0 +1,70 @@
+# ============================================================
+# XLSSH —— 上传 GitHub 用的忽略规则
+# 只提交源码、文档与验收截图；依赖、构建产物、上游源码、临时脚本一律不入库
+# ============================================================
+
+# ---------- 依赖与包管理缓存 ----------
+node_modules/
+*/node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+*.tsbuildinfo
+
+# ---------- 构建产物（前端 / Tauri） ----------
+dist/
+dist-ssr/
+build/
+out/
+src-tauri/target/
+*.rlib
+*.d.dll
+*.pdb
+
+# ---------- 上游参照源码（docs/UPSTREAM_GAP_ANALYSIS.md §1 有拉取命令） ----------
+vendor/
+
+# ---------- 验收/调试临时文件（下划线前缀为本工程约定） ----------
+_*/
+_*.mjs
+_*.js
+_*.cjs
+_*.txt
+_*.log
+_*.png
+_*.json
+tmp/
+
+# ---------- 日志与运行时产物 ----------
+logs/
+*.log
+*.local
+*.pid
+*.seed
+docs/
+
+# ---------- 编辑器与系统 ----------
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 本地环境变量 / 密钥（永远不要提交） ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+appsettings.local.json

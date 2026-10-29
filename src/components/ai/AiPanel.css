@@ -1,0 +1,1193 @@
+/* XLSSH · Auxiliary Bar（AI 面板） */
+
+/* 面板不再自己画左边框：分界由已经精确对齐的 Sash 指示线表达（避免 1px + 1px 双线）。
+ * container-type 供 Composer 工具行做宽度自适应（面板可被拖窄，不能只看窗口宽度）。 */
+.xl-ai {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--xl-bg-sidebar);
+  container-type: inline-size;
+}
+
+/* ---------- 头部（35px，多会话 tab） ---------- */
+
+.xl-ai__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 4px;
+  height: var(--xl-titlebar-h);
+  padding: 0 4px 0 0;
+}
+
+/* tab 条：横向滚动且不显示滚动条；面板被拖窄时超出的 tab 只是被隐藏，绝不换行去挤压主界面 */
+.xl-ai__tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.xl-ai__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.xl-ai__tab {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  max-width: 176px;
+  padding: 0 4px 0 12px;
+  color: var(--xl-fg-dim);
+  cursor: pointer;
+  font-size: var(--xl-fs-sm);
+  outline: none;
+}
+
+.xl-ai__tab:not(.is-active):hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg);
+}
+
+/* 活动 tab：2px 蓝色下划线（与活动栏选中项的 2px 左侧色条同一语言）
+ * + 背景高亮保留，确保“当前是哪个会话”一眼可辨 */
+.xl-ai__tab.is-active {
+  background-color: var(--xl-bg-editor);
+  color: var(--xl-fg-strong);
+  font-weight: 600;
+}
+
+.xl-ai__tab.is-active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background-color: var(--xl-accent);
+}
+
+.xl-ai__tab:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -2px;
+}
+
+.xl-ai__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* 关闭按钮在会话名右侧：× 仅关闭这个窗口，会话本体仍留在历史里 */
+.xl-ai__tab-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 2px;
+  border: 0;
+  border-radius: var(--xl-radius-sm);
+  background-color: transparent;
+  color: var(--xl-fg-dim);
+  visibility: hidden;
+}
+
+.xl-ai__tab:hover .xl-ai__tab-close,
+.xl-ai__tab.is-active .xl-ai__tab-close {
+  visibility: visible;
+}
+
+.xl-ai__tab-close:hover {
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-strong);
+}
+
+.xl-ai__tab-close .codicon {
+  font-size: 14px;
+}
+
+/* 只剩历史 / 新建两个按钮，常驻可见（不再 hover 才出现） */
+.xl-ai__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.xl-ai__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---------- 消息流 ---------- */
+
+.xl-messages {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.xl-messages__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 12px 4px;
+  overflow-y: auto;
+}
+
+.xl-messages__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 6px 0;
+}
+
+.xl-messages__skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xl-messages__to-bottom {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--xl-border);
+  border-radius: 50%;
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-sm);
+  color: var(--xl-fg-muted);
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-messages__to-bottom:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-messages__to-bottom:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 1px;
+}
+
+/* ---------- 单条消息 ---------- */
+
+.xl-msg {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.xl-msg:last-of-type {
+  margin-bottom: 6px;
+}
+
+.xl-msg--user {
+  justify-content: flex-end;
+}
+
+.xl-msg__avatar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background-color: var(--xl-accent-soft);
+  color: var(--xl-accent);
+  font-size: 12px;
+}
+
+.xl-msg__content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 88%;
+}
+
+.xl-msg--ai .xl-msg__content {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+.xl-msg--user .xl-msg__content {
+  align-items: flex-end;
+}
+
+.xl-msg__text {
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  line-height: var(--xl-lh-read);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.xl-msg__footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  margin-top: 2px;
+}
+
+.xl-msg--user .xl-msg__footer {
+  flex-direction: row-reverse;
+}
+
+.xl-msg__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-msg__actions {
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-msg:hover .xl-msg__actions,
+.xl-msg:focus-within .xl-msg__actions {
+  opacity: 1;
+}
+
+.xl-msg__live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--xl-accent);
+  animation: xl-live-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes xl-live-pulse {
+
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.xl-msg__typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+.xl-msg__typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--xl-fg-muted);
+  animation: xl-typing 1.2s ease-in-out infinite;
+}
+
+.xl-msg__typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.xl-msg__typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes xl-typing {
+
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* ---------- 空态 ---------- */
+
+.xl-chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 240px;
+  padding: 20px 12px;
+  text-align: center;
+}
+
+.xl-chat-empty__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background-color: var(--xl-accent-soft);
+  color: var(--xl-accent);
+  font-size: 22px;
+}
+
+.xl-chat-empty__title {
+  margin: 0;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-chat-empty__desc {
+  max-width: 280px;
+  margin: 0 0 8px;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  line-height: var(--xl-lh-read);
+}
+
+.xl-chat-empty__prompts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 300px;
+}
+
+.xl-chat-empty__prompt {
+  padding: 7px 10px;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  background-color: transparent;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  text-align: left;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    border-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-chat-empty__prompt:hover {
+  border-color: var(--xl-border-soft);
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-chat-empty__prompt:active {
+  background-color: var(--xl-bg-active);
+}
+
+.xl-chat-empty__prompt:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 1px;
+}
+
+/* ---------- 审批卡片 ---------- */
+
+/* 审批卡片：不再整圈描边，用浅色背景块 + 左侧风险色条区分等级 */
+.xl-approval {
+  margin: 2px 0 14px 28px;
+  padding: 9px 10px 9px 12px;
+  border: 0;
+  border-left: 2px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-hover);
+  outline: none;
+}
+
+.xl-approval:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 1px;
+}
+
+/* 风险等级：只给左侧色条着色（low 绿 / medium 黄 / high 红） */
+.xl-approval--low {
+  border-left-color: var(--xl-success);
+}
+
+.xl-approval--medium {
+  border-left-color: var(--xl-warning);
+}
+
+.xl-approval--high {
+  border-left-color: var(--xl-error);
+}
+
+.xl-approval__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-approval__title {
+  flex: 1 1 auto;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs-sm);
+  font-weight: 600;
+}
+
+.xl-approval__countdown {
+  color: var(--xl-warning);
+  font-family: var(--xl-font-mono);
+  font-size: var(--xl-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.xl-approval__progress {
+  height: 2px;
+  margin: 6px 0 0;
+  overflow: hidden;
+  border-radius: 1px;
+  background-color: var(--xl-border);
+}
+
+.xl-approval__progress span {
+  display: block;
+  height: 100%;
+  background-color: var(--xl-warning);
+  transition: width 80ms linear;
+}
+
+.xl-approval__command {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 6px 8px;
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-input);
+  font-family: var(--xl-font-mono);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-approval__command code {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.xl-approval__copy {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  color: var(--xl-fg-muted);
+  opacity: 0;
+  transition:
+    opacity var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-approval:hover .xl-approval__copy,
+.xl-approval:focus-within .xl-approval__copy {
+  opacity: 1;
+}
+
+.xl-approval__copy:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-approval__copy:focus-visible {
+  opacity: 1;
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+}
+
+.xl-approval__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-approval__meta>div {
+  display: flex;
+  gap: 8px;
+}
+
+.xl-approval__meta dt {
+  flex: 0 0 auto;
+  min-width: 52px;
+  color: var(--xl-fg-dim);
+}
+
+.xl-approval__meta dd {
+  margin: 0;
+  color: var(--xl-fg-muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.xl-approval__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.xl-approval__hint {
+  margin: 8px 0 0;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-badge--risk-low {
+  color: var(--xl-success);
+}
+
+.xl-badge--risk-medium {
+  color: var(--xl-warning);
+}
+
+.xl-badge--risk-high {
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+/* ---------- Composer ---------- */
+
+/* 输入区不再包卡片：文本区与工具行直接铺在这一块上，
+ * 只靠比面板略浅一档的底色与消息流拉开层次；hover / focus 不做任何动画。 */
+.xl-composer {
+  flex: 0 0 auto;
+  padding: 4px 8px 8px;
+  border-top: 1px solid var(--xl-border);
+  background-color: var(--xl-bg-composer);
+}
+
+.xl-composer__warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 5px 8px;
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-composer__textarea.xl-textarea {
+  min-height: 56px;
+  max-height: 200px;
+  padding: 6px 2px 2px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background-color: transparent;
+  box-shadow: none;
+  transition: none;
+  line-height: var(--xl-lh-ui);
+  resize: none;
+  overflow-y: auto;
+}
+
+/* 点击只进入打字状态：hover / focus 都不变色、不起指示线 */
+.xl-composer__textarea.xl-textarea:hover,
+.xl-composer__textarea.xl-textarea:focus,
+.xl-composer__textarea.xl-textarea:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+/* 工具行：单行不换行（nowrap），分为两组——
+ * 左组“会话配置”（智能体 / 模型 / 权限）可收缩，文字走 ellipsis；
+ * 右组“输入动作”（语音 / 优化 / 发送）永不收缩，靠 spacer 整组钉在行尾，
+ * 窗口横向变动时三个图标作为一个整体移动，不会被拆散或挤压。 */
+.xl-composer__tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.xl-composer__group {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.xl-composer__group--modes {
+  flex: 0 1 auto;
+}
+
+.xl-composer__group--actions {
+  flex: 0 0 auto;
+}
+
+/* 三个选择器默认自然宽度，窄面板下允许收缩（文字走 ellipsis） */
+.xl-composer__tools .xl-select--compact {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100px;
+  padding-right: 4px;
+}
+
+/* 工具行空间有限，下拉不再显示 chevron */
+.xl-composer__tools .xl-select__chevron {
+  display: none;
+}
+
+.xl-composer__tools .xl-select__label {
+  max-width: 84px;
+}
+
+.xl-composer__divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background-color: var(--xl-border);
+}
+
+.xl-composer__spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.xl-composer__count {
+  margin-right: 2px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.xl-composer__count.is-over {
+  color: var(--xl-error);
+}
+
+/* 发送 / 停止：正方形（28×28），只留图标，不参与挤压 */
+.xl-btn.xl-composer__send {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+/* codicon-send 默认机头朝右，旋转 90° 变成朝上（与主流 IM 发送键一致） */
+.xl-btn.xl-composer__send .codicon {
+  font-size: 15px;
+  transform: rotate(-90deg);
+}
+
+/* ---------- 语音 ---------- */
+
+.xl-voice-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.xl-voice.is-listening {
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+.xl-voice.is-listening:hover:not(:disabled) {
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+.xl-voice__wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.xl-voice__wave span {
+  width: 2px;
+  border-radius: 1px;
+  background-color: currentColor;
+  animation: xl-voice-wave 900ms ease-in-out infinite;
+}
+
+.xl-voice__wave span:nth-child(1) {
+  height: 6px;
+  animation-delay: 0ms;
+}
+
+.xl-voice__wave span:nth-child(2) {
+  height: 13px;
+  animation-delay: 140ms;
+}
+
+.xl-voice__wave span:nth-child(3) {
+  height: 8px;
+  animation-delay: 280ms;
+}
+
+@keyframes xl-voice-wave {
+
+  0%,
+  100% {
+    transform: scaleY(0.5);
+    opacity: 0.7;
+  }
+
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.xl-voice__status {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  padding: 2px 8px;
+  border: 1px solid var(--xl-border);
+  border-radius: 10px;
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-sm);
+  color: var(--xl-error);
+  font-size: var(--xl-fs-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ---------- 提示词优化对比 ---------- */
+
+.xl-optimize {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-optimize__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border-bottom: 1px solid var(--xl-border);
+  color: var(--xl-accent);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-optimize__title {
+  flex: 1 1 auto;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs-xs);
+  font-weight: 600;
+}
+
+.xl-optimize__compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  min-height: 0;
+  overflow: auto;
+  background-color: var(--xl-border);
+}
+
+.xl-optimize__col {
+  min-width: 0;
+  padding: 6px 8px;
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-optimize__label {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  letter-spacing: 0.04em;
+}
+
+.xl-optimize__label--new {
+  color: var(--xl-accent);
+}
+
+.xl-optimize__text {
+  max-height: 132px;
+  margin: 4px 0 0;
+  overflow: auto;
+  color: var(--xl-fg);
+  font-family: var(--xl-font-ui);
+  font-size: var(--xl-fs-xs);
+  line-height: var(--xl-lh-ui);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.xl-optimize__text--old {
+  color: var(--xl-fg-dim);
+}
+
+.xl-optimize__notes {
+  flex: 0 0 auto;
+  max-height: 72px;
+  margin: 0;
+  padding: 5px 8px 5px 22px;
+  overflow: auto;
+  border-top: 1px solid var(--xl-border);
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-xs);
+  line-height: var(--xl-lh-ui);
+  list-style: disc;
+}
+
+.xl-optimize__footer {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--xl-border);
+}
+
+/* ---------- 历史会话抽屉 ---------- */
+
+.xl-history__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border: 0;
+  background-color: transparent;
+}
+
+.xl-history {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 100%);
+  border-left: 1px solid var(--xl-border);
+  background-color: var(--xl-bg-elevated);
+  /* 面板内浮层只用最轻一档阴影，避免“AI 卡片”式的多层投影 */
+  box-shadow: var(--xl-shadow-sm);
+  animation: xl-history-in var(--xl-dur) var(--xl-ease);
+}
+
+@keyframes xl-history-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.xl-history__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  height: var(--xl-titlebar-h);
+  padding: 0 4px 0 12px;
+  border-bottom: 1px solid var(--xl-border);
+}
+
+.xl-history__heading {
+  flex: 1 1 auto;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-history__search {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--xl-border);
+}
+
+.xl-history__search .xl-input {
+  height: 26px;
+}
+
+.xl-history__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  color: var(--xl-fg-muted);
+}
+
+.xl-history__clear:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-history__clear:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+}
+
+.xl-history__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+}
+
+.xl-history__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xl-history__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 4px 0 10px;
+}
+
+.xl-history__item:hover {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-history__item.is-active {
+  background-color: var(--xl-bg-active);
+}
+
+.xl-history__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xl-history__main:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -2px;
+}
+
+.xl-history__main--editing {
+  cursor: default;
+}
+
+.xl-history__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+}
+
+.xl-history__pin {
+  flex: 0 0 auto;
+  color: var(--xl-fg-muted);
+  font-size: 12px;
+}
+
+.xl-history__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-history__dot {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background-color: var(--xl-fg-dim);
+}
+
+.xl-history__mark {
+  border-radius: 2px;
+  background-color: var(--xl-bg-warning-soft);
+  color: var(--xl-fg-strong);
+}
+
+.xl-history__more {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  color: var(--xl-fg-muted);
+  opacity: 0;
+  transition: opacity var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-history__item:hover .xl-history__more,
+.xl-history__item:focus-within .xl-history__more {
+  opacity: 1;
+}
+
+.xl-history__more:hover {
+  background-color: var(--xl-bg-active);
+  color: var(--xl-fg-strong);
+}
+
+.xl-history__more:focus-visible {
+  opacity: 1;
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+}
+
+.xl-history__rename {
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--xl-accent);
+  border-radius: 3px;
+  outline: none;
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  user-select: text;
+}
+
+.xl-history__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+}
+
+.xl-history__skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xl-history__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  color: var(--xl-fg-dim);
+  text-align: center;
+}
+
+.xl-history__empty .codicon {
+  font-size: 26px;
+}
+
+.xl-history__empty p {
+  margin: 0;
+  font-size: var(--xl-fs-sm);
+  line-height: var(--xl-lh-read);
+}
+
+.xl-history__footer {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-top: 1px solid var(--xl-border);
+}
+
+/* ---------- 窄面板降级 ----------
+ * 容器查询看的是 AI 面板自身宽度（可被 Sash 拖窄），不是窗口宽度：
+ * 340px 默认宽度下工具行仍能容纳 3 个选择器 + 2 个图标按钮（实测 302px / 可用 308px）。
+ * 只收紧间距与图标按钮，不动标签宽度：4 字标签保持完整，更长文本仍走 ellipsis。 */
+@container (max-width: 360px) {
+  .xl-composer__tools {
+    gap: 2px;
+  }
+
+  .xl-composer__group {
+    gap: 2px;
+  }
+
+  /* 装饰用分隔线让位：被隐藏时它两侧的 margin 也一并消失 */
+  .xl-composer__tools .xl-composer__divider {
+    display: none;
+  }
+
+  .xl-composer__tools .xl-select--compact {
+    max-width: 84px;
+  }
+
+  .xl-composer__tools .xl-select__label {
+    max-width: 48px;
+  }
+
+  .xl-composer__tools .xl-iconbtn--24 {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* 字数提示让位：发送 / 停止按钮必须保留在工具行右端 */
+  .xl-composer__count {
+    display: none;
+  }
+}

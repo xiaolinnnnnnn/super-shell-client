@@ -1,0 +1,185 @@
+/* XLSSH · Markdown 正文（AI 回复） */
+
+.xl-md {
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  line-height: var(--xl-lh-read);
+  overflow-wrap: anywhere;
+}
+
+.xl-md> :first-child {
+  margin-top: 0;
+}
+
+.xl-md> :last-child {
+  margin-bottom: 0;
+}
+
+.xl-md p {
+  margin: 0 0 8px;
+}
+
+.xl-md h1,
+.xl-md h2,
+.xl-md h3,
+.xl-md h4 {
+  margin: 14px 0 6px;
+  color: var(--xl-fg-strong);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* AI 回复属于阅读区，但字号仍统一收到 12–13px Token 阶梯：
+ * 层级靠字重与间距表达，不靠 15px / 14px 随手值 */
+.xl-md h1 {
+  font-size: var(--xl-fs);
+  font-weight: 700;
+}
+
+.xl-md h2 {
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-md h3,
+.xl-md h4 {
+  font-size: var(--xl-fs);
+}
+
+.xl-md ul,
+.xl-md ol {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.xl-md ol {
+  list-style: decimal;
+}
+
+.xl-md li {
+  margin: 2px 0;
+}
+
+.xl-md li>p {
+  margin: 0;
+}
+
+.xl-md a {
+  color: var(--xl-link);
+}
+
+.xl-md strong {
+  color: var(--xl-fg-strong);
+  font-weight: 600;
+}
+
+.xl-md blockquote {
+  margin: 8px 0;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--xl-border-soft);
+  color: var(--xl-fg-muted);
+}
+
+.xl-md hr {
+  height: 1px;
+  margin: 12px 0;
+  border: 0;
+  background-color: var(--xl-border);
+}
+
+.xl-md code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg);
+  font-family: var(--xl-font-mono);
+  font-size: 12px;
+}
+
+.xl-md table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: var(--xl-fs-sm);
+  scrollbar-width: thin;
+}
+
+.xl-md th,
+.xl-md td {
+  padding: 4px 8px;
+  border: 1px solid var(--xl-border);
+  text-align: left;
+  /* 窄面板下靠横向滚动而不是挤压列宽，避免中文逐字竖排 */
+  white-space: nowrap;
+}
+
+.xl-md th {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+  font-weight: 600;
+}
+
+/* ---------- 代码块 ---------- */
+
+.xl-code {
+  margin: 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-titlebar);
+}
+
+.xl-code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--xl-border);
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-code__lang {
+  font-family: var(--xl-font-mono);
+  text-transform: lowercase;
+}
+
+.xl-code__copy {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 3px;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-xs);
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-code__copy:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-code__copy:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+}
+
+.xl-code pre {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+}
+
+.xl-code pre code {
+  padding: 0;
+  background: transparent;
+  color: var(--xl-fg);
+  font-size: 12px;
+  line-height: var(--xl-lh-read);
+  white-space: pre;
+}

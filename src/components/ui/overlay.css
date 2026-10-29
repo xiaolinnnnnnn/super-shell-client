@@ -1,0 +1,511 @@
+/* ============================================================================
+ * XLSSH · 浮层（Tooltip / Menu / Select / Dialog / Toast / Palette）
+ * 浮层一律 portal 到 body，因此全部使用 position: fixed。
+ * ==========================================================================*/
+
+/* ---------- Tooltip ---------- */
+
+.xl-tooltip {
+  position: fixed;
+  z-index: var(--xl-z-dropdown);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(300px, calc(100vw - 16px));
+  overflow: hidden;
+  padding: 3px 7px;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-sm);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.xl-tooltip>span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 位置/间距统一在修饰类里施加（均为 10px，落在 8–12px 规范区间）：
+ * above = 锚点正上方、below = 正下方、right = 右侧。与 Tooltip.tsx 的侧判定一一对应。 */
+.xl-tooltip--above {
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.xl-tooltip--below {
+  transform: translate(-50%, 10px);
+}
+
+.xl-tooltip--right {
+  transform: translate(10px, -50%);
+}
+
+.xl-tooltip--left {
+  transform: translate(calc(-100% - 10px), -50%);
+}
+
+.xl-tooltip .xl-kbd {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--xl-fg-dim);
+}
+
+/* ---------- 右键菜单 ---------- */
+
+.xl-menu {
+  position: fixed;
+  z-index: var(--xl-z-dropdown);
+  min-width: 200px;
+  max-width: 320px;
+  padding: 4px 0;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  outline: none;
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-md);
+}
+
+.xl-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 12px 0 8px;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  text-align: left;
+}
+
+.xl-menu__item:hover:not(:disabled),
+.xl-menu__item.is-active {
+  background-color: var(--xl-bg-active);
+  color: var(--xl-fg-strong);
+}
+
+.xl-menu__item:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -2px;
+}
+
+.xl-menu__item:disabled {
+  color: var(--xl-fg-dim);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.xl-menu__item.is-danger {
+  color: var(--xl-error);
+}
+
+.xl-menu__item.is-danger:hover:not(:disabled) {
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+.xl-menu__item .codicon {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+.xl-menu__icon-space {
+  flex: 0 0 auto;
+  width: 14px;
+}
+
+.xl-menu__label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-menu__shortcut {
+  flex: 0 0 auto;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--xl-fg-dim);
+}
+
+.xl-menu__separator {
+  height: 1px;
+  margin: 4px 0;
+  background-color: var(--xl-border);
+}
+
+/* ---------- Select 弹层 ---------- */
+
+.xl-select__popup {
+  position: fixed;
+  z-index: var(--xl-z-dropdown);
+  max-height: 320px;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  outline: none;
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-md);
+}
+
+/* 上翻朝向由 mountFloating 用实测高度直接写 top（含滚动跟随），
+ * 不再依赖任何 translateY class。 */
+
+/* 输入框工具条里的紧凑选择器（“通用运维 / 手动审批”）：弹层更紧凑，
+ * 内边距与行高收紧、字号固定 12px，与 VS Code selectBox 的紧凑态一致。
+ * 宽度不在此封顶，改由 mountFloating 依 getWidth 决定：未指定 menuWidth 时
+ * JS 封顶 200px；显式指定 menuWidth（如模型下拉 256px）时按该宽度完整展开，
+ * 保证名称与“本地”等徒章不被挤压。 */
+.xl-select__popup--compact {
+  padding: 2px 0;
+}
+
+.xl-select__popup--compact .xl-select__option {
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: var(--xl-fs-sm);
+  line-height: 1.4;
+}
+
+.xl-select__popup--compact .xl-select__option .codicon {
+  font-size: 13px;
+}
+
+.xl-select__popup--compact .xl-select__option-desc {
+  display: none;
+}
+
+.xl-select__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 4px 10px 4px 8px;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  text-align: left;
+}
+
+.xl-select__option:hover:not(:disabled),
+.xl-select__option.is-active {
+  background-color: var(--xl-bg-active);
+  color: var(--xl-fg-strong);
+}
+
+.xl-select__option.is-selected {
+  color: var(--xl-fg-strong);
+}
+
+.xl-select__option:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.xl-select__option .codicon {
+  flex: 0 0 auto;
+  color: var(--xl-fg-muted);
+  font-size: 14px;
+}
+
+.xl-select__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.xl-select__option-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 名称占位可收缩并省略，徒章（如“本地”）永不收缩、始终可见 */
+.xl-select__option-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-select__option-label .xl-badge {
+  flex: 0 0 auto;
+}
+
+.xl-select__option-desc {
+  overflow: hidden;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-select__empty {
+  padding: 8px 12px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+/* ---------- 对话框 ---------- */
+
+.xl-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--xl-z-dialog);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background-color: var(--xl-backdrop);
+  animation: xl-fade-in var(--xl-dur) var(--xl-ease);
+}
+
+.xl-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 48px));
+  margin-top: 18vh;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-lg);
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-md);
+  animation: xl-rise var(--xl-dur) var(--xl-ease);
+}
+
+.xl-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 0;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-dialog__header>.codicon {
+  font-size: 16px;
+  color: var(--xl-warning);
+}
+
+.xl-dialog--danger .xl-dialog__header>.codicon {
+  color: var(--xl-error);
+}
+
+.xl-dialog__body {
+  padding: 8px 16px 16px;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs);
+  line-height: 1.4;
+  user-select: text;
+}
+
+.xl-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--xl-border);
+}
+
+.xl-dialog__footer .xl-btn--primary {
+  order: 2;
+}
+
+.xl-dialog__footer .xl-btn {
+  min-width: 76px;
+}
+
+/* ---------- 命令面板 ---------- */
+
+.xl-palette {
+  width: min(600px, calc(100vw - 48px));
+  margin-top: 12vh;
+  overflow: hidden;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-md);
+  animation: xl-rise var(--xl-dur) var(--xl-ease);
+}
+
+.xl-palette__input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--xl-border);
+  outline: none;
+  background: transparent;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  user-select: text;
+}
+
+.xl-palette__input::placeholder {
+  color: var(--xl-fg-dim);
+}
+
+.xl-palette__list {
+  max-height: 46vh;
+  padding: 4px 0;
+  overflow-y: auto;
+}
+
+.xl-palette__group {
+  padding: 6px 12px 4px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+.xl-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  text-align: left;
+}
+
+.xl-palette__item:hover,
+.xl-palette__item.is-active {
+  background-color: var(--xl-bg-active);
+  color: var(--xl-fg-strong);
+}
+
+.xl-palette__item .codicon {
+  font-size: 14px;
+  color: var(--xl-fg-muted);
+}
+
+.xl-palette__item-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-palette__empty {
+  padding: 16px 12px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  text-align: center;
+}
+
+/* ---------- Toast ---------- */
+
+.xl-toast-host {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--xl-statusbar-h) + 12px);
+  z-index: var(--xl-z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.xl-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-md);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.4;
+  /* 通知只做展示：点击穿透到下层，避免遮住 AI 输入区的选择器/发送按钮（D-12） */
+  pointer-events: none;
+  animation: xl-slide-in-right var(--xl-dur) var(--xl-ease);
+  transition:
+    opacity 200ms var(--xl-ease),
+    transform 200ms var(--xl-ease);
+}
+
+/* dismiss 先挂上 is-leaving 走完渐隐，再卸载 DOM（见 toastStore.dismiss） */
+.xl-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+/* 只有真正可点的控件保留命中区域 */
+.xl-toast__action,
+.xl-toast__close {
+  pointer-events: auto;
+}
+
+.xl-toast>.codicon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  font-size: 15px;
+}
+
+.xl-toast__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  user-select: text;
+}
+
+.xl-toast__title {
+  color: var(--xl-fg-strong);
+  font-weight: 600;
+}
+
+.xl-toast__action {
+  margin-top: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--xl-border-strong);
+  border-radius: var(--xl-radius-sm);
+  background-color: transparent;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-toast__action:hover {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-toast__action:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 1px;
+}
+
+.xl-toast__close {
+  flex: 0 0 auto;
+  color: var(--xl-fg-dim);
+}
+
+.xl-toast--info>.codicon {
+  color: var(--xl-accent);
+}
+
+.xl-toast--success>.codicon {
+  color: var(--xl-success);
+}
+
+.xl-toast--warning>.codicon {
+  color: var(--xl-warning);
+}
+
+.xl-toast--error>.codicon {
+  color: var(--xl-error);
+}

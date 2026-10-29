@@ -1,0 +1,707 @@
+/* ============================================================================
+ * XLSSH · UI 基础件
+ * 全部尺寸/颜色走 token；每个控件覆盖 rest / hover / active / focus-visible /
+ * disabled / loading / error 六态。
+ * ==========================================================================*/
+
+/* ---------- 按钮 ---------- */
+
+.xl-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--xl-radius-sm);
+  background-color: transparent;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  white-space: nowrap;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    border-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-btn .codicon {
+  font-size: 14px;
+}
+
+.xl-btn--sm {
+  height: 24px;
+  padding: 0 10px;
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-btn--block {
+  width: 100%;
+}
+
+.xl-btn--primary {
+  background-color: var(--xl-accent);
+  color: var(--xl-fg-on-accent);
+}
+
+.xl-btn--primary:hover:not(:disabled) {
+  background-color: var(--xl-accent-hover);
+}
+
+.xl-btn--primary:active:not(:disabled) {
+  background-color: var(--xl-accent-hover);
+  transform: translateY(0.5px);
+}
+
+.xl-btn--secondary {
+  border-color: var(--xl-border-soft);
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg);
+}
+
+.xl-btn--secondary:hover:not(:disabled) {
+  background-color: var(--xl-bg-hover);
+  border-color: var(--xl-fg-dim);
+}
+
+.xl-btn--secondary:active:not(:disabled) {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+.xl-btn--ghost {
+  color: var(--xl-fg-muted);
+}
+
+.xl-btn--ghost:hover:not(:disabled) {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-btn--ghost:active:not(:disabled) {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+.xl-btn--danger {
+  background-color: var(--xl-error);
+  color: var(--xl-fg-on-accent);
+}
+
+.xl-btn--danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.xl-btn:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 1px;
+}
+
+.xl-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.xl-btn.is-loading {
+  cursor: progress;
+}
+
+.xl-btn.is-loading .xl-btn__label {
+  opacity: 0.75;
+}
+
+.xl-btn__spinner {
+  animation: xl-spin 900ms linear infinite;
+}
+
+/* ---------- 图标按钮 ---------- */
+
+.xl-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border-radius: var(--xl-radius-sm);
+  color: var(--xl-fg-muted);
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-iconbtn--16 {
+  width: 22px;
+  height: 22px;
+}
+
+.xl-iconbtn--24 {
+  width: 30px;
+  height: 30px;
+}
+
+.xl-iconbtn--16 .codicon {
+  font-size: 16px;
+}
+
+.xl-iconbtn--24 .codicon {
+  font-size: 20px;
+}
+
+.xl-iconbtn:hover:not(:disabled) {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-iconbtn:active:not(:disabled) {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+.xl-iconbtn:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -1px;
+}
+
+.xl-iconbtn.is-active {
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-strong);
+}
+
+.xl-iconbtn.is-danger:hover:not(:disabled) {
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+.xl-iconbtn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.xl-iconbtn .codicon.is-spinning {
+  animation: xl-spin 900ms linear infinite;
+}
+
+/* ---------- 输入框 ---------- */
+
+.xl-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-input);
+  transition:
+    border-color var(--xl-dur-fast) var(--xl-ease),
+    box-shadow var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-input .codicon {
+  flex: 0 0 auto;
+  color: var(--xl-fg-dim);
+  font-size: 14px;
+}
+
+.xl-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  user-select: text;
+  cursor: text;
+}
+
+.xl-input input::placeholder,
+.xl-textarea::placeholder {
+  color: var(--xl-fg-dim);
+}
+
+.xl-input:hover {
+  border-color: var(--xl-fg-dim);
+}
+
+.xl-input:focus-within {
+  border-color: var(--xl-accent);
+  box-shadow: 0 0 0 1px var(--xl-accent);
+}
+
+.xl-input--mono input {
+  font-family: var(--xl-font-mono);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-input__suffix {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-input.is-invalid {
+  border-color: var(--xl-error);
+}
+
+.xl-input.is-invalid:focus-within {
+  box-shadow: 0 0 0 1px var(--xl-error);
+}
+
+.xl-input:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.xl-input input:disabled {
+  cursor: default;
+}
+
+.xl-textarea {
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 8px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: var(--xl-radius-sm);
+  outline: none;
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  line-height: var(--xl-lh-ui);
+  resize: vertical;
+  user-select: text;
+  cursor: text;
+  transition: border-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-textarea:hover {
+  border-color: var(--xl-fg-dim);
+}
+
+.xl-textarea:focus {
+  border-color: var(--xl-accent);
+  box-shadow: 0 0 0 1px var(--xl-accent);
+}
+
+.xl-textarea.is-invalid {
+  border-color: var(--xl-error);
+}
+
+.xl-textarea.is-invalid:focus {
+  box-shadow: 0 0 0 1px var(--xl-error);
+}
+
+.xl-textarea:disabled {
+  opacity: 0.55;
+  resize: none;
+}
+
+/* ---------- 下拉触发器（弹层见 overlay.css） ---------- */
+
+.xl-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  min-width: 0;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  text-align: left;
+  transition:
+    border-color var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-select--sm {
+  height: 22px;
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-select:hover {
+  background-color: var(--xl-bg-hover);
+  border-color: var(--xl-fg-dim);
+}
+
+.xl-select.is-open {
+  border-color: var(--xl-accent);
+}
+
+.xl-select:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 1px;
+}
+
+.xl-select .codicon {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+.xl-select__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.xl-select__chevron {
+  color: var(--xl-fg-dim);
+}
+
+.xl-select--compact {
+  height: 22px;
+  padding: 0 2px 0 4px;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--xl-fg-muted);
+}
+
+.xl-select--compact:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+/* 工具条紧凑选择器（通用运维 / 模型 / 访问权限）：
+ * 悬浮、展开、键盘聚焦时都只让文字高亮，绝不出现描边 / 外框。 */
+.xl-select--compact:hover,
+.xl-select--compact.is-open,
+.xl-select--compact:focus-visible {
+  border-color: transparent;
+  outline: none;
+}
+
+.xl-select--compact.is-open {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-select--compact .xl-select__label {
+  flex: 0 1 auto;
+  max-width: 96px;
+}
+
+.xl-select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- 标签 / 快捷键 / 徽标 ---------- */
+
+.xl-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: 3px;
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-muted);
+  font-family: var(--xl-font-ui);
+  font-size: var(--xl-fs-xs);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.xl-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.xl-badge--accent {
+  background-color: var(--xl-accent);
+  color: var(--xl-fg-on-accent);
+}
+
+.xl-badge--warning {
+  background-color: var(--xl-bg-warning-soft);
+  color: var(--xl-warning);
+}
+
+.xl-badge--error {
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+.xl-badge--success {
+  background-color: var(--xl-accent-soft);
+  color: var(--xl-success);
+}
+
+/* ---------- 连接状态点 ---------- */
+
+.xl-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--xl-fg-dim);
+}
+
+.xl-dot--idle {
+  background-color: var(--xl-fg-dim);
+  opacity: 0.7;
+}
+
+.xl-dot--connecting {
+  background-color: var(--xl-warning);
+  animation: xl-pulse 1.1s var(--xl-ease) infinite;
+}
+
+.xl-dot--connected {
+  background-color: var(--xl-success);
+}
+
+.xl-dot--disconnected {
+  background-color: var(--xl-fg-dim);
+}
+
+.xl-dot--error {
+  background-color: var(--xl-error);
+}
+
+/* ---------- 骨架屏 / 空状态 ---------- */
+
+.xl-skeleton {
+  display: block;
+  border-radius: 3px;
+  background-color: var(--xl-bg-hover);
+  animation: xl-pulse 1.4s var(--xl-ease) infinite;
+}
+
+.xl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.xl-empty>.codicon {
+  color: var(--xl-fg-dim);
+  font-size: 32px;
+  opacity: 0.7;
+}
+
+.xl-empty--compact {
+  gap: 6px;
+  padding: 20px 16px;
+}
+
+.xl-empty--compact>.codicon {
+  font-size: 24px;
+}
+
+.xl-empty__title {
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-empty__desc {
+  max-width: 260px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  line-height: var(--xl-lh-ui);
+}
+
+.xl-empty__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ---------- 分隔条 ---------- */
+
+/* 分隔条骑在两栏分界线上（VS Code SplitView 的 sash 定位方式）：
+ * 负外边距让它在布局上净占 0，视觉上左右各压 2px，中线即分界线。 */
+.xl-sash {
+  position: relative;
+  z-index: var(--xl-z-sash);
+  flex: 0 0 auto;
+  width: var(--xl-sash-w);
+  margin-inline: calc(var(--xl-sash-w) / -2);
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+/* 指示线的左边界直接落在分界线上：50% 是整数偏移，不做 translate，
+ * 避免 translateX(-50%) 在 1px / dpr 1.5 下产生半像素虚边。 */
+.xl-sash::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 1px;
+  background-color: var(--xl-border);
+  transition:
+    width var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-sash:hover::before,
+.xl-sash.is-dragging::before,
+.xl-sash:focus-visible::before {
+  width: 2px;
+  background-color: var(--xl-accent);
+}
+
+/* 拖拽热区外扩，视觉仍是 1px */
+.xl-sash::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: -3px;
+  right: -3px;
+}
+
+/* ---------- 折叠态边缘手柄（Sash 自身的折叠形态，同一元件不卸载） ---------- */
+
+.xl-sash--collapsed {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* 12px 拖拽热区，与 Sash 的 HIT_WIDTH 保持一致 */
+  width: 12px;
+  margin: 0;
+  cursor: col-resize;
+}
+
+.xl-sash--collapsed-left {
+  left: var(--xl-activitybar-w);
+}
+
+.xl-sash--collapsed-right {
+  right: 0;
+}
+
+/* 手柄线贴在分界线上，默认完全透明：折叠态不留任何残留线条 */
+.xl-sash--collapsed::before {
+  left: 0;
+  width: 2px;
+  background-color: transparent;
+}
+
+.xl-sash--collapsed-right::before {
+  left: auto;
+  right: 0;
+}
+
+/* 指针进入 48px 感应区才点亮（由 Sash 折叠态的 is-near 控制） */
+.xl-sash--collapsed.is-near::before,
+.xl-sash--collapsed.is-dragging::before,
+.xl-sash--collapsed:focus-visible::before {
+  width: 2px;
+  background-color: var(--xl-accent);
+}
+
+/* 折叠手柄自身已是 12px 宽，不需要再外扩热区 */
+.xl-sash--collapsed::after {
+  display: none;
+}
+
+/* ---------- 提示气泡锚点 ---------- */
+
+.xl-tooltip-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- 开关 ---------- */
+
+.xl-switch-field {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.xl-switch-field__text {
+  min-width: 0;
+}
+
+.xl-switch-field__label {
+  display: block;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  cursor: pointer;
+}
+
+.xl-switch-field__desc {
+  margin: 2px 0 0;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  line-height: var(--xl-lh-ui);
+}
+
+.xl-switch-field.is-disabled .xl-switch-field__label {
+  color: var(--xl-fg-dim);
+  cursor: default;
+}
+
+.xl-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: 9px;
+  background-color: var(--xl-bg-input);
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    border-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-switch:hover:not(:disabled) {
+  border-color: var(--xl-fg-dim);
+}
+
+.xl-switch:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 2px;
+}
+
+.xl-switch:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.xl-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--xl-fg-muted);
+  transition:
+    transform var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-switch.is-on {
+  border-color: var(--xl-accent);
+  background-color: var(--xl-accent);
+}
+
+.xl-switch.is-on .xl-switch__thumb {
+  background-color: var(--xl-fg-on-accent);
+  transform: translateX(14px);
+}

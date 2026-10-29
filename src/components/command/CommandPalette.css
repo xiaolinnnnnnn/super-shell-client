@@ -1,0 +1,56 @@
+/* XLSSH · 命令面板（浮层本体在 overlay.css） */
+
+.xl-palette-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--xl-z-command);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 60px 16px 16px;
+}
+
+.xl-palette-scrim .xl-palette {
+  width: min(600px, 100%);
+  margin-top: 0;
+}
+
+.xl-palette__icon-space {
+  flex: 0 0 auto;
+  width: 14px;
+}
+
+.xl-palette__shortcut {
+  flex: 0 0 auto;
+  height: 18px;
+  padding: 0 5px;
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-palette__footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 26px;
+  padding: 0 12px;
+  border-top: 1px solid var(--xl-border);
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-palette__footer>span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.xl-palette__footer .xl-kbd {
+  height: 16px;
+  padding: 0 4px;
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-palette__count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}

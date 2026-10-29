@@ -1,0 +1,381 @@
+/* XLSSH · Workspace（Editor Area / Tabs / Terminal） */
+
+.xl-workspace {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-workspace-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+.xl-workspace-empty__icon {
+  margin-bottom: 6px;
+  color: var(--xl-fg-dim);
+  font-size: 48px;
+  opacity: 0.6;
+}
+
+.xl-workspace-empty__title {
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-workspace-empty__desc {
+  max-width: 360px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  line-height: var(--xl-lh-ui);
+}
+
+.xl-workspace-empty__actions {
+  margin-top: 8px;
+}
+
+/* ---------- 分屏容器 ---------- */
+
+.xl-panes {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.xl-panes--row {
+  flex-direction: row;
+}
+
+.xl-panes--column {
+  flex-direction: column;
+}
+
+.xl-panes--single {
+  flex-direction: row;
+}
+
+.xl-panes__slot {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.xl-pane {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.xl-pane__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-pane__view {
+  position: absolute;
+  inset: 4px 0 0 4px;
+}
+
+.xl-pane__view.is-hidden {
+  display: none;
+}
+
+.xl-terminal {
+  width: 100%;
+  height: 100%;
+}
+
+.xl-terminal .xterm {
+  padding: 2px 0 0 2px;
+}
+
+/* 厂商 xterm.css 把 .xterm-viewport 写死为 #000，而 options.theme 只重绘 scrollable 层，
+ * 于是浅色主题下会在上方 2px padding 条与右侧滚动条槽露出黑底（看起来像一圈黑框）。
+ * 让视口跟随编辑器背景 Token，两个主题下都与正文同色。 */
+.xl-terminal .xterm-viewport {
+  background-color: var(--xl-bg-editor);
+}
+
+/* ---------- 分屏拖拽条 ---------- */
+
+.xl-pane-sash {
+  position: absolute;
+  z-index: var(--xl-z-sash);
+  background-color: transparent;
+  touch-action: none;
+}
+
+.xl-pane-sash--col {
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: var(--xl-sash-w);
+  cursor: col-resize;
+}
+
+.xl-pane-sash--row {
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: var(--xl-sash-w);
+  cursor: row-resize;
+}
+
+.xl-pane-sash::before {
+  content: "";
+  position: absolute;
+  background-color: var(--xl-border);
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+/* 指示线左/上边界直接压在 pane 边界上（50% 是整数偏移）：
+ * 不再用 translate(-50%)，避开 dpr 1.5 下半像素导致的虚边。 */
+.xl-pane-sash--col::before {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+.xl-pane-sash--row::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+
+.xl-pane-sash:hover::before,
+.xl-pane-sash.is-dragging::before {
+  background-color: var(--xl-accent);
+}
+
+/* ---------- 标签栏（35px / 左内距 20px） ---------- */
+
+.xl-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  height: var(--xl-tab-h);
+  background-color: var(--xl-tab-inactive-bg);
+}
+
+.xl-tabs__list {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.xl-tabs__list::-webkit-scrollbar {
+  height: 0;
+}
+
+.xl-tab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  max-width: 200px;
+  height: 100%;
+  padding: 0 6px 0 20px;
+  border-top: 2px solid transparent;
+  border-right: 1px solid var(--xl-border);
+  background-color: var(--xl-tab-inactive-bg);
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs);
+  cursor: pointer;
+}
+
+.xl-tab:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg);
+}
+
+.xl-tab:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -2px;
+}
+
+.xl-tab.is-active {
+  border-top-color: var(--xl-tab-active-border-top);
+  background-color: var(--xl-tab-active-bg);
+  color: var(--xl-fg-strong);
+}
+
+.xl-tab__icon {
+  flex: 0 0 auto;
+  font-size: 14px;
+}
+
+.xl-tab__icon.is-spinning {
+  animation: xl-spin 900ms linear infinite;
+}
+
+.xl-tab__label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.xl-tab__rename {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--xl-accent);
+  border-radius: 2px;
+  outline: none;
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg);
+  font: inherit;
+  user-select: text;
+}
+
+.xl-tab__close {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  color: var(--xl-fg-muted);
+  opacity: 0;
+  transition: opacity var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-tab__close .codicon {
+  font-size: 14px;
+}
+
+.xl-tab:hover .xl-tab__close,
+.xl-tab.is-active .xl-tab__close,
+.xl-tab__close:focus-visible {
+  opacity: 1;
+}
+
+.xl-tab__close:hover {
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-strong);
+}
+
+.xl-tabs__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.xl-terminal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ---------- 终端内搜索条（24px） ---------- */
+
+.xl-terminal-search {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 2px 0 6px;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-elevated);
+  box-shadow: var(--xl-shadow-sm);
+  animation: xl-fade-in var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-terminal-search>.codicon {
+  color: var(--xl-fg-dim);
+  font-size: 13px;
+}
+
+.xl-terminal-search input {
+  width: 150px;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  user-select: text;
+}
+
+.xl-terminal-search input::placeholder {
+  color: var(--xl-fg-dim);
+}
+
+/* ---------- 连接中 / 失败态 ---------- */
+
+.xl-tab-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.xl-tab-state>.codicon {
+  margin-bottom: 4px;
+  color: var(--xl-fg-dim);
+  font-size: 28px;
+}
+
+.xl-tab-state>.codicon.is-spinning {
+  animation: xl-spin 900ms linear infinite;
+}
+
+.xl-tab-state__icon--error {
+  color: var(--xl-error) !important;
+}
+
+.xl-tab-state__title {
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-tab-state__desc {
+  max-width: 360px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  font-family: var(--xl-font-mono);
+  line-height: var(--xl-lh-ui);
+  user-select: text;
+}
+
+.xl-tab-state__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}

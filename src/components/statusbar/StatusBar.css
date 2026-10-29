@@ -1,0 +1,80 @@
+/* XLSSH · StatusBar（22px / 12px，VS Code 源值） */
+
+.xl-statusbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  justify-content: space-between;
+  height: var(--xl-statusbar-h);
+  padding: 0 6px;
+  background-color: var(--xl-bg-statusbar);
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-statusbar__group {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.xl-statusbar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 5px;
+  margin: 0 3px;
+  color: inherit;
+  font-size: var(--xl-fs-sm);
+  white-space: nowrap;
+}
+
+.xl-statusbar__item .codicon {
+  font-size: 13px;
+}
+
+button.xl-statusbar__item:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+button.xl-statusbar__item:active {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+button.xl-statusbar__item:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -1px;
+}
+
+.xl-statusbar__remote {
+  padding: 0 7px 0 5px;
+  background-color: var(--xl-accent);
+  color: var(--xl-fg-on-accent);
+}
+
+button.xl-statusbar__remote:hover {
+  background-color: var(--xl-accent-hover);
+  color: var(--xl-fg-on-accent);
+}
+
+.xl-statusbar__mock {
+  letter-spacing: 0.08em;
+  font-size: var(--xl-fs-xs);
+  font-weight: 700;
+  color: var(--xl-warning);
+}
+
+.xl-statusbar__mode--auto {
+  color: var(--xl-link);
+}
+
+.xl-statusbar__mode--full {
+  background-color: var(--xl-error);
+  color: var(--xl-fg-on-accent);
+}
+
+.xl-statusbar__group--right {
+  justify-content: flex-end;
+}

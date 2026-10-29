@@ -1,0 +1,98 @@
+/* XLSSH · ActivityBar（48px，VS Code 源值） */
+
+.xl-activitybar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--xl-activitybar-w);
+  background-color: var(--xl-bg-activitybar);
+}
+
+.xl-activitybar__group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 底部工具区（设置）：与上方按钮完全同尺寸——48×48、24px 图标、选中时 2px 左侧色条。
+ * 只靠 padding 把图标中心对齐到 Sidebar 页脚「新建连接」按钮：
+ * 按钮中心距底 26px（12 + 28/2）= 48/2 + 2px。 */
+.xl-activitybar__group--bottom {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 2px;
+}
+
+.xl-activitybar__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--xl-activitybar-w);
+  height: 48px;
+  border-left: 2px solid transparent;
+  color: var(--xl-fg-dim);
+  transition:
+    color var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-activitybar__item .codicon {
+  font-size: 24px;
+}
+
+.xl-activitybar__item:hover:not(:disabled) {
+  color: var(--xl-fg-strong);
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-activitybar__item:active:not(:disabled) {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+.xl-activitybar__item:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -3px;
+}
+
+.xl-activitybar__item.is-active {
+  border-left-color: var(--xl-accent);
+  color: var(--xl-fg-strong);
+}
+
+.xl-activitybar__item:disabled {
+  color: var(--xl-fg-dim);
+  opacity: 0.35;
+  cursor: default;
+}
+
+.xl-activitybar__badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background-color: var(--xl-accent);
+  color: var(--xl-fg-on-accent);
+  font-size: var(--xl-fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 新消息点：§4.10——AI 面板折叠且后台有新消息 / 等待审批 */
+.xl-activitybar__dot {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--xl-bg-activitybar);
+  border-radius: 50%;
+  background-color: var(--xl-accent);
+}

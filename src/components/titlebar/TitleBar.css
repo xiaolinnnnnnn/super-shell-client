@@ -1,0 +1,163 @@
+/* XLSSH · TitleBar（35px，VS Code 源值） */
+
+.xl-titlebar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: var(--xl-titlebar-h);
+  background-color: var(--xl-bg-titlebar);
+  /* 拖拽由 TitleBar.tsx 自管（Tauri drag-region 的双击会被原生拖拽循环吞掉） */
+  user-select: none;
+}
+
+.xl-titlebar button,
+.xl-titlebar input,
+.xl-titlebar kbd {
+  -webkit-app-region: no-drag;
+}
+
+.xl-titlebar__brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 10px 0 12px;
+}
+
+.xl-titlebar__logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background-color: var(--xl-accent-soft);
+  color: var(--xl-accent);
+}
+
+.xl-titlebar__logo .codicon {
+  font-size: 12px;
+}
+
+.xl-titlebar__name {
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.xl-titlebar__center {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+}
+
+.xl-command-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, 100%);
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  text-align: left;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    border-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-command-center:hover {
+  border-color: var(--xl-border-soft);
+  color: var(--xl-fg);
+}
+
+.xl-command-center:active {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-command-center:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: 0;
+}
+
+.xl-command-center .codicon {
+  flex: 0 0 auto;
+  font-size: 13px;
+}
+
+.xl-command-center__hint {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-command-center .xl-kbd {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--xl-fg-dim);
+}
+
+.xl-titlebar__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.xl-window-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  height: 100%;
+}
+
+.xl-window-controls__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  color: var(--xl-fg-muted);
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-window-controls__btn .codicon {
+  font-size: 14px;
+}
+
+.xl-window-controls__btn:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-window-controls__btn:active {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+.xl-window-controls__btn:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline-offset: -2px;
+}
+
+.xl-window-controls__btn--close:hover {
+  background-color: var(--xl-window-close-hover);
+  color: var(--xl-fg-on-accent);
+}
+
+.xl-window-controls__btn--close:active {
+  background-color: var(--xl-window-close-hover);
+  filter: brightness(0.9);
+}

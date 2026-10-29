@@ -1,0 +1,81 @@
+/* XLSSH · Sidebar 容器与通用区块 */
+
+.xl-sidebar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--xl-bg-sidebar);
+}
+
+.xl-sidebar__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: var(--xl-titlebar-h);
+  padding: 0 6px 0 20px;
+}
+
+.xl-sidebar__title {
+  overflow: hidden;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-sidebar__count {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.xl-sidebar__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* ---------- 空态 ---------- */
+
+.xl-sidebar-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 20px 20px;
+  text-align: center;
+}
+
+.xl-sidebar-empty__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: var(--xl-radius-lg);
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-dim);
+}
+
+.xl-sidebar-empty__icon .codicon {
+  font-size: 24px;
+}
+
+.xl-sidebar-empty__title {
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+}
+
+.xl-sidebar-empty__desc {
+  margin-bottom: 6px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}

@@ -62,43 +62,47 @@ export function ServerList() {
   const allCollapsed =
     grouped.length > 0 &&
     grouped.every((section) => collapsedGroups.includes(section.group));
+  const allExpanded =
+    grouped.length > 0 &&
+    grouped.every((section) => !collapsedGroups.includes(section.group));
 
   const menuEntries = useMemo<MenuEntry[]>(() => {
     if (!menu) return [];
 
     if (!menu.serverId) {
+      /* 列表空白处 / 标题栏「…」：只有折叠、展开、刷新三件事 */
       return [
         {
           type: "item",
           id: "collapse-all",
-          label: allCollapsed ? "全部展开" : "全部折叠",
+          label: "全部折叠",
           icon: "fold",
+          disabled: allCollapsed,
           onSelect: () => {
-            if (allCollapsed) {
-              grouped
-                .filter((section) => collapsedGroups.includes(section.group))
-                .forEach((section) => toggleGroup(section.group));
-            } else {
-              grouped
-                .filter((section) => !collapsedGroups.includes(section.group))
-                .forEach((section) => toggleGroup(section.group));
-            }
+            grouped
+              .filter((section) => !collapsedGroups.includes(section.group))
+              .forEach((section) => toggleGroup(section.group));
           },
         },
+        {
+          type: "item",
+          id: "expand-all",
+          label: "全部展开",
+          icon: "unfold",
+          disabled: allExpanded,
+          onSelect: () => {
+            grouped
+              .filter((section) => collapsedGroups.includes(section.group))
+              .forEach((section) => toggleGroup(section.group));
+          },
+        },
+        { type: "separator", id: "sep-groups" },
         {
           type: "item",
           id: "refresh",
           label: "刷新列表",
           icon: "refresh",
           onSelect: () => void load(),
-        },
-        { type: "separator", id: "sep" },
-        {
-          type: "item",
-          id: "new",
-          label: "新建连接",
-          icon: "add",
-          onSelect: startCreate,
         },
       ];
     }
@@ -121,6 +125,22 @@ export function ServerList() {
             ? void disconnectServer(server.id)
             : void connectToServer(server),
       },
+      /* 「重新连接」只在已连接时出现：先关掉现存会话再重建，避免复用旧通道 */
+      ...(connected
+        ? [
+            {
+              type: "item" as const,
+              id: "reconnect",
+              label: "重新连接",
+              icon: "debug-restart",
+              onSelect: () =>
+                void (async () => {
+                  await disconnectServer(server.id);
+                  await connectToServer(server);
+                })(),
+            },
+          ]
+        : []),
       {
         type: "item",
         id: "edit",
@@ -136,7 +156,6 @@ export function ServerList() {
         onSelect: () => {
           void navigator.clipboard
             .writeText(`${server.username}@${server.host}:${server.port}`)
-            .then(() => toast.success("已复制连接地址"))
             .catch(() => toast.error("复制失败", "当前环境不允许访问剪贴板"));
         },
       },
@@ -168,6 +187,7 @@ export function ServerList() {
     ];
   }, [
     allCollapsed,
+    allExpanded,
     collapsedGroups,
     grouped,
     load,
@@ -226,7 +246,21 @@ export function ServerList() {
         />
       </div>
 
-      <div className="xl-serverlist__body xl-scroll">
+      <div
+        className="xl-serverlist__body xl-scroll"
+        onContextMenu={(event) => {
+          /* 行自己处理右键；空白处（含分组标题、空状态）给列表级菜单，
+           * 与 VS Code 资源管理器空白区右键、标题栏「…」共用同一组命令 */
+          if ((event.target as HTMLElement).closest(".xl-server-row")) return;
+          event.preventDefault();
+          setMenu({
+            x: event.clientX,
+            y: event.clientY,
+            anchor: null,
+            serverId: null,
+          });
+        }}
+      >
         {loading && (
           <div className="xl-serverlist__skeleton" aria-label="加载中">
             {[0, 1, 2, 3].map((index) => (

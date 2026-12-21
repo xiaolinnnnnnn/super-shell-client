@@ -1,13 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { motion } from "framer-motion";
 import { cn } from "../../utils/cn";
+import { SPRING_DEFAULT } from "../../utils/motion";
 import { mountFloating, FLOATING_MARGIN } from "./placement";
+import { Icon } from "./Icon";
 
 export interface MenuAction {
   type: "item";
   id: string;
   label: string;
-  icon?: string;
+  /** 语义图标名（见 Icon.tsx），或直接给一个 SVG 节点 */
+  icon?: string | ReactNode;
   shortcut?: string;
   danger?: boolean;
   disabled?: boolean;
@@ -113,12 +117,16 @@ export function Menu({ x, y, anchor, entries, onClose, ariaLabel }: MenuProps) {
   };
 
   return createPortal(
-    <div
+    <motion.div
       ref={ref}
       role="menu"
       aria-label={ariaLabel}
       tabIndex={-1}
       className="xl-menu"
+      initial={{ opacity: 0, scale: 0.96, y: -4 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={SPRING_DEFAULT}
+      style={{ transformOrigin: "top left" }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -160,10 +168,13 @@ export function Menu({ x, y, anchor, entries, onClose, ariaLabel }: MenuProps) {
             }}
           >
             {entry.icon ? (
-              <i
-                className={cn("codicon", `codicon-${entry.icon}`)}
-                aria-hidden
-              />
+              typeof entry.icon === "string" ? (
+                <Icon name={entry.icon} />
+              ) : (
+                <span className="xl-menu__icon" aria-hidden>
+                  {entry.icon}
+                </span>
+              )
             ) : (
               <span className="xl-menu__icon-space" />
             )}
@@ -174,7 +185,7 @@ export function Menu({ x, y, anchor, entries, onClose, ariaLabel }: MenuProps) {
           </button>
         ),
       )}
-    </div>,
+    </motion.div>,
     document.body,
   );
 }

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "../ui/Icon";
+
 import { useChatStore } from "../../stores/chatStore";
 import { useApprovalStore } from "../../stores/approvalStore";
-import { useUiStore } from "../../stores/uiStore";
 import type { ChatMessage } from "../../types/chat";
 import { ApprovalCard } from "./ApprovalCard";
 import { ChatEmpty } from "./ChatEmpty";
@@ -17,8 +18,11 @@ export function MessageList() {
   );
   const loading = useChatStore((state) => state.loading);
   const retry = useChatStore((state) => state.retry);
-  const rollback = useChatStore((state) => state.rollback);
-  const requestConfirm = useUiStore((state) => state.requestConfirm);
+  const loadEarlier = useChatStore((state) => state.loadEarlier);
+  const hasMore = useChatStore((state) =>
+    state.activeSessionId ? Boolean(state.hasMoreHistory[state.activeSessionId]) : false,
+  );
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
   const pending = useApprovalStore((state) => state.pending);
 
   const list = messages ?? EMPTY;
@@ -28,9 +32,22 @@ export function MessageList() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
-  const lastAssistantId = [...list]
-    .reverse()
-    .find((message) => message.role === "assistant")?.id;
+  /** 最后一条 assistant 消息：从后往前找，避免每次 delta 都复制一份数组 */
+  let lastAssistantId: string | undefined;
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (list[i].role === "assistant") {
+      lastAssistantId = list[i].id;
+      break;
+    }
+  }
+
+  /* 回调只认 messageId：内联闭包会让旧消息也跟着重渲染（流式期间每秒几十次） */
+  const handleRetry = useCallback(
+    (messageId: string) => {
+      void retry(messageId);
+    },
+    [retry],
+  );
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -69,6 +86,25 @@ export function MessageList() {
           </div>
         )}
 
+        {hasMore && list.length > 0 && (
+          <button
+            type="button"
+            className="xl-messages__earlier"
+            disabled={loadingEarlier}
+            onClick={async () => {
+              setLoadingEarlier(true);
+              try {
+                await loadEarlier();
+              } finally {
+                setLoadingEarlier(false);
+              }
+            }}
+          >
+            <Icon name={loadingEarlier ? "loading" : "history"} spin={loadingEarlier} />
+            {loadingEarlier ? "正在加载…" : "加载更早的消息"}
+          </button>
+        )}
+
         {!loading && list.length === 0 && <ChatEmpty />}
 
         {list.map((message) => (
@@ -76,25 +112,7 @@ export function MessageList() {
             key={message.id}
             message={message}
             isLastAssistant={message.id === lastAssistantId}
-            onRetry={() => void retry(message.id)}
-            onRollback={() =>
-              requestConfirm({
-                title: "回滚到此消息",
-                message:
-                  "该消息之后的内容会归档，当前会话从这条消息继续。此操作不可撤销。",
-                confirmLabel: "回滚",
-                tone: "danger",
-                onConfirm: () => {
-                  void rollback(message.id).then(() => {
-                    document
-                      .querySelector<HTMLTextAreaElement>(
-                        ".xl-composer__textarea",
-                      )
-                      ?.focus();
-                  });
-                },
-              })
-            }
+            onRetry={handleRetry}
           />
         ))}
 
@@ -110,7 +128,7 @@ export function MessageList() {
           aria-label="滚动到最新消息"
           onClick={scrollToBottom}
         >
-          <i className="codicon codicon-arrow-down" aria-hidden />
+          <Icon name="arrow-down" aria-hidden />
         </button>
       )}
     </div>

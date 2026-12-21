@@ -1,37 +1,34 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "../ui/Icon";
+
 import type { TerminalPane, TerminalTab } from "../../types/terminal";
 import { useServerStore } from "../../stores/serverStore";
 import { useTerminalStore } from "../../stores/terminalStore";
 import { useUiStore } from "../../stores/uiStore";
 import { toast } from "../../stores/toastStore";
 import { cn } from "../../utils/cn";
-import { IconButton, Menu, type MenuEntry } from "../ui";
-import { TerminalToolbar } from "./TerminalToolbar";
+import { IconButton, Menu, TabIndicator, type MenuEntry } from "../ui";
+import { usePaneDrag } from "./paneDrag";
 
 interface TerminalTabsProps {
   pane: TerminalPane;
   tabs: TerminalTab[];
-  searchOpen: boolean;
-  onToggleSearch: () => void;
 }
 
-export function TerminalTabs({
-  pane,
-  tabs,
-  searchOpen,
-  onToggleSearch,
-}: TerminalTabsProps) {
+export function TerminalTabs({ pane, tabs }: TerminalTabsProps) {
   const servers = useServerStore((state) => state.servers);
   const openTab = useTerminalStore((state) => state.openTab);
   const closeTab = useTerminalStore((state) => state.closeTab);
   const setActiveTab = useTerminalStore((state) => state.setActiveTab);
   const setActivePane = useTerminalStore((state) => state.setActivePane);
-  const reorderTab = useTerminalStore((state) => state.reorderTab);
   const renameTab = useTerminalStore((state) => state.renameTab);
   const closeOtherTabs = useTerminalStore((state) => state.closeOtherTabs);
   const closeTabsToRight = useTerminalStore((state) => state.closeTabsToRight);
   const closeTabsToLeft = useTerminalStore((state) => state.closeTabsToLeft);
   const closeTabsInPane = useTerminalStore((state) => state.closeTabsInPane);
+  const paneCount = useTerminalStore((state) => state.panes.length);
+  const splitEditor = useTerminalStore((state) => state.splitEditor);
+  const closeGroup = useTerminalStore((state) => state.closeGroup);
   const requestConfirm = useUiStore((state) => state.requestConfirm);
   /** 标签条横向溢出时允许滚轮滚动（Tabby 标签栏同款），并用于把活动标签滚入视野 */
   const listRef = useRef<HTMLDivElement>(null);
@@ -46,6 +43,11 @@ export function TerminalTabs({
     anchor: HTMLElement | null;
     tabId: string;
   } | null>(null);
+  /** 标签栏空白处右键：分组级菜单（VS Code MenuId.EditorTabsBarContext） */
+  const [groupMenu, setGroupMenu] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  const drag = usePaneDrag();
 
   const paneTabs = pane.tabIds
     .map((id) => tabs.find((tab) => tab.id === id))
@@ -102,25 +104,21 @@ export function TerminalTabs({
     void run();
   };
 
-  const openMenu = (event: { currentTarget: HTMLElement }, tabId: string) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    setMenu({
-      x: Math.max(8, rect.left),
-      y: rect.bottom + 4,
-      anchor: event.currentTarget,
-      tabId,
-    });
-  };
-
-  /** Tabby 的会话级菜单提供 Disconnect / Reconnect；SSH 场景下即“断开当前会话 / 重建一条连接” */
-  const reconnect = async (tab: TerminalTab) => {
-    const server = servers.find((item) => item.id === tab.serverId);
-    if (!server) {
-      toast.error("无法重新连接", "找不到该标签对应的服务器配置");
+  /** 关闭整个分组：分组里还有忙进程时合并成一次确认（VS Code 关闭含未保存编辑器的分组同理） */
+  const removeGroup = () => {
+    if (paneCount <= 1) return;
+    const busy = paneTabs.filter((tab) => tab.dirty).length;
+    if (busy > 0) {
+      requestConfirm({
+        title: "关闭分组",
+        message: `该分组内 ${busy} 个终端仍有命令在执行，关闭将中断进程。`,
+        confirmLabel: "仍然关闭",
+        tone: "danger",
+        onConfirm: () => void closeGroup(pane.id),
+      });
       return;
     }
-    await closeTab(tab.id);
-    await openTab(server, { paneId: pane.id, forceNew: true });
+    void closeGroup(pane.id);
   };
 
   const menuTab = menu ? paneTabs.find((tab) => tab.id === menu.tabId) : undefined;
@@ -211,7 +209,6 @@ export function TerminalTabs({
           onSelect: () => {
             void navigator.clipboard
               .writeText(menuTab.title)
-              .then(() => toast.success("已复制标签标题"))
               .catch(() =>
                 toast.error("复制失败", "当前环境不允许访问剪贴板"),
               );
@@ -229,55 +226,124 @@ export function TerminalTabs({
             const address = `${menuServer.username}@${menuServer.host}:${menuServer.port}`;
             void navigator.clipboard
               .writeText(address)
-              .then(() => toast.success("已复制 SSH 地址", address))
               .catch(() =>
                 toast.error("复制失败", "当前环境不允许访问剪贴板"),
               );
           },
         },
-        { type: "separator", id: "sep-new" },
+        { type: "separator", id: "sep-split" },
         {
           type: "item",
-          id: "new-tab",
-          label: "新建终端",
-          icon: "add",
-          shortcut: "Ctrl+T",
-          onSelect: () => {
-            if (!menuServer) {
-              toast.info("请先连接一台服务器");
-              return;
-            }
-            void openTab(menuServer, { paneId: pane.id, forceNew: true });
-          },
+          id: "split-right",
+          label: "向右拆分终端",
+          icon: "split-horizontal",
+          shortcut: "Ctrl+Shift+5",
+          onSelect: () => void splitEditor("right"),
+        },
+        {
+          type: "item",
+          id: "split-down",
+          label: "向下拆分终端",
+          icon: "split-vertical",
+          shortcut: "Ctrl+Shift+3",
+          onSelect: () => void splitEditor("down"),
         },
         { type: "separator", id: "sep-session" },
         {
-          // Tabby: Reconnect —— 先关掉旧会话再按同一份服务器配置重开
+          // electerm `duplicateTab`：按同一服务器新开一条会话，不影响当前会话
           type: "item",
-          id: "reconnect",
-          label: "重新连接",
-          icon: "debug-restart",
+          id: "duplicate",
+          label: "复制会话",
+          icon: "files",
           disabled: !menuServer,
-          onSelect: () => void reconnect(menuTab),
-        },
-        {
-          // Tabby: Disconnect —— 与关闭同义，但语义上强调“主动断开会话”
-          type: "item",
-          id: "disconnect",
-          label: "断开连接",
-          icon: "debug-disconnect",
-          onSelect: () => close(menuTab),
+          onSelect: () => {
+            if (!menuServer) return;
+            void openTab(menuServer, { paneId: pane.id, forceNew: true });
+          },
         },
       ]
       : [];
 
+  /**
+   * 标签栏空白处的分组菜单。顺序取自 VS Code：
+   * - `MenuId.EditorTabsBarContext` group `2_split` order 10/20/30/40（Up → Down → Left → Right）；
+   * - `MenuId.EmptyEditorGroupContext` group `5_close` order 10（Close，仅多分组时可用）。
+   * 分组本身没有单独的空区可右键（终端内容区已被终端菜单占用），故把 Close 合并到这里。
+   */
+  const groupEntries: MenuEntry[] = [
+    {
+      type: "item",
+      id: "split-up",
+      label: "向上分屏",
+      icon: "layout-sidebar-top",
+      onSelect: () => void splitEditor("up"),
+    },
+    {
+      type: "item",
+      id: "split-down",
+      label: "向下分屏",
+      icon: "split-vertical",
+      shortcut: "Ctrl+Shift+3",
+      onSelect: () => void splitEditor("down"),
+    },
+    {
+      type: "item",
+      id: "split-left",
+      label: "向左分屏",
+      icon: "layout-sidebar-left-off",
+      onSelect: () => void splitEditor("left"),
+    },
+    {
+      type: "item",
+      id: "split-right",
+      label: "向右分屏",
+      icon: "split-horizontal",
+      shortcut: "Ctrl+Shift+5",
+      onSelect: () => void splitEditor("right"),
+    },
+    { type: "separator", id: "sep-split" },
+    {
+      type: "item",
+      id: "close-group",
+      label: "关闭分组",
+      icon: "close-all",
+      disabled: paneCount <= 1,
+      onSelect: removeGroup,
+    },
+  ];
+
   return (
-    <div className="xl-tabs">
+    <div
+      className="xl-tabs"
+      onContextMenu={(event) => {
+        /* 标签自己、右侧按钮区各自处理右键；这里只管标签之间的空白 */
+        const target = event.target as HTMLElement;
+        if (target.closest(".xl-tab") || target.closest(".xl-tabs__actions")) {
+          return;
+        }
+        event.preventDefault();
+        setMenu(null);
+        setActivePane(pane.id);
+        setGroupMenu({ x: event.clientX, y: event.clientY });
+      }}
+    >
       <div
         className="xl-tabs__list"
         role="tablist"
         aria-label="终端标签"
         ref={listRef}
+        /* VS Code singleEditorTabsControl：只有从容器自身（标签之间的空白）起拖才搬整组；
+         * 从标签起 drag 走标签拖拽。改用 Pointer Events，xterm 上方也能收到移动事件。 */
+        onPointerDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          drag.beginGroupDrag(event, {
+            paneId: pane.id,
+            label:
+              paneTabs.length > 1
+                ? `${paneTabs.length} 个终端`
+                : (paneTabs[0]?.title ?? "分组"),
+          });
+        }}
         onWheel={(event) => {
           /* Tabby 标签栏：滚轮在溢出时横向滚动，不拦截纵向滚动以免影响外层 */
           const el = listRef.current;
@@ -290,7 +356,7 @@ export function TerminalTabs({
           if (event.target === event.currentTarget) newTab();
         }}
       >
-        {paneTabs.map((tab, index) => {
+        {paneTabs.map((tab) => {
           const active = tab.id === pane.activeTabId;
           return (
             <div
@@ -298,21 +364,21 @@ export function TerminalTabs({
               role="tab"
               aria-selected={active}
               tabIndex={active ? 0 : -1}
-              draggable
               className={cn("xl-tab", active && "is-active")}
-              onDragStart={(event) => {
-                event.dataTransfer.setData("text/xl-tab", tab.id);
-                event.dataTransfer.effectAllowed = "move";
-              }}
-              onDragOver={(event) => {
-                if (event.dataTransfer.types.includes("text/xl-tab")) {
-                  event.preventDefault();
-                }
-              }}
-              onDrop={(event) => {
-                const dragged = event.dataTransfer.getData("text/xl-tab");
-                if (dragged) reorderTab(dragged, index);
-                event.preventDefault();
+              data-tab-id={tab.id}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                drag.beginTabDrag(event, {
+                  tabId: tab.id,
+                  paneId: pane.id,
+                  label: tab.title,
+                  icon:
+                    tab.status === "connecting"
+                      ? "loading"
+                      : tab.status === "error"
+                        ? "error"
+                        : "terminal",
+                });
               }}
               onClick={() => {
                 setActivePane(pane.id);
@@ -345,15 +411,18 @@ export function TerminalTabs({
                 }
               }}
             >
-              <i
-                className={cn(
-                  "codicon xl-tab__icon",
-                  tab.status === "connecting" && "codicon-loading is-spinning",
-                  tab.status === "error" && "codicon-error",
-                  tab.status === "ready" && "codicon-terminal",
-                  tab.status === "closed" && "codicon-circle-slash",
-                )}
-                aria-hidden
+              <Icon
+                name={
+                  tab.status === "connecting"
+                    ? "loading"
+                    : tab.status === "error"
+                      ? "error"
+                      : tab.status === "ready"
+                        ? "terminal"
+                        : "circle-slash"
+                }
+                spin={tab.status === "connecting"}
+                className="xl-tab__icon"
               />
               {editing?.id === tab.id ? (
                 <input
@@ -393,27 +462,26 @@ export function TerminalTabs({
                   close(tab);
                 }}
               >
-                <i className="codicon codicon-close" aria-hidden />
+                <Icon name="close" aria-hidden />
               </button>
             </div>
           );
         })}
+        <TabIndicator
+          listRef={listRef}
+          watch={`${pane.activeTabId}:${paneTabs.map((tab) => tab.id).join("|")}`}
+        />
       </div>
 
       <div className="xl-tabs__actions">
-        <TerminalToolbar
-          tabId={pane.activeTabId ?? ""}
-          searchOpen={searchOpen}
-          onToggleSearch={onToggleSearch}
-        />
-        <IconButton icon="add" label="新建终端" shortcut="Ctrl+T" onClick={newTab} />
+        {/* VS Code 同款：标签栏不放重复入口。新建/关闭/重命名等全部走
+         * 标签右键菜单与快捷键（Ctrl+T / Ctrl+W / F2），查找走 Ctrl+F；
+         * 这里只保留不易被发现的「向右分屏」（VS Code Split Editor Right） */}
         <IconButton
-          icon="ellipsis"
-          label="标签操作"
-          onClick={(event) => {
-            if (!pane.activeTabId) return;
-            openMenu(event, pane.activeTabId);
-          }}
+          icon="split-horizontal"
+          label={paneCount > 1 ? "向右分屏" : "分屏"}
+          shortcut="Ctrl+Shift+5"
+          onClick={() => void splitEditor("right")}
         />
       </div>
 
@@ -425,6 +493,16 @@ export function TerminalTabs({
           entries={menuEntries}
           ariaLabel="终端标签操作"
           onClose={() => setMenu(null)}
+        />
+      )}
+
+      {groupMenu && (
+        <Menu
+          x={groupMenu.x}
+          y={groupMenu.y}
+          entries={groupEntries}
+          ariaLabel="终端分组操作"
+          onClose={() => setGroupMenu(null)}
         />
       )}
     </div>

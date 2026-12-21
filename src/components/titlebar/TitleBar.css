@@ -1,11 +1,20 @@
-/* XLSSH · TitleBar（35px，VS Code 源值） */
+/* superShell · TitleBar（35px，VS Code 源值） */
 
+/* VS Code titlebarPart.ts:872-873：非 modern-ui 下给 .part.titlebar 铺 titleBar.border
+ * 的 1px 底边（35px 是 border-box 高度，边框含在内）。
+ * 三段宽度/伸缩取 titlebarpart.css:75-98 的 has-center 规则：
+ * left 20% + flex-grow 2、center 60%（max-width fit-content、margin 0 10px）、
+ * right 20% + flex-grow 2 + flex-end——两侧等量伸长，命令中心因此落在窗口正中。 */
 .xl-titlebar {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   height: var(--xl-titlebar-h);
+  border-bottom: 1px solid var(--xl-border);
   background-color: var(--xl-bg-titlebar);
+  backdrop-filter: var(--xl-blur);
+  -webkit-backdrop-filter: var(--xl-blur);
+  color: var(--xl-titlebar-fg);
   /* 拖拽由 TitleBar.tsx 自管（Tauri drag-region 的双击会被原生拖拽循环吞掉） */
   user-select: none;
 }
@@ -18,26 +27,17 @@
 
 .xl-titlebar__brand {
   display: flex;
-  flex: 0 0 auto;
+  flex: 2 1 20%;
   align-items: center;
+  justify-content: flex-start;
   gap: 6px;
+  min-width: 0;
   height: 100%;
   padding: 0 10px 0 12px;
 }
 
 .xl-titlebar__logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
-  background-color: var(--xl-accent-soft);
-  color: var(--xl-accent);
-}
-
-.xl-titlebar__logo .codicon {
-  font-size: 12px;
+  flex: 0 0 auto;
 }
 
 .xl-titlebar__name {
@@ -49,25 +49,31 @@
 
 .xl-titlebar__center {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 60%;
   align-items: center;
   justify-content: center;
   min-width: 0;
+  max-width: fit-content;
+  margin: 0 10px;
   height: 100%;
   padding: 0 8px;
 }
 
+/* 命令中心（VS Code commandCenterControl）：宽 38vw / 上限 600px、高 22px、
+ * 圆角 cornerRadius.medium；配色取 theme.ts:826-874 的 commandCenter.* 派生值，
+ * 悬停/激活用 activeBackground + activeBorder（titlebarpart.css:172-251）。 */
 .xl-command-center {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(520px, 100%);
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--xl-radius-md);
-  background-color: var(--xl-bg-input);
-  color: var(--xl-fg-dim);
+  width: min(34vw, 480px);
+  max-width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--xl-command-center-border);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-command-center-bg);
+  color: var(--xl-command-center-fg);
   font-size: var(--xl-fs-sm);
   text-align: left;
   transition:
@@ -75,21 +81,22 @@
     border-color var(--xl-dur-fast) var(--xl-ease);
 }
 
+/* 悬浮只加深底色，不换描边 */
 .xl-command-center:hover {
-  border-color: var(--xl-border-soft);
-  color: var(--xl-fg);
+  background-color: var(--xl-command-center-hover-bg);
+  color: var(--xl-fg-strong);
 }
 
 .xl-command-center:active {
-  background-color: var(--xl-bg-hover);
+  background-color: var(--xl-command-center-hover-bg);
 }
 
 .xl-command-center:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: 0;
 }
 
-.xl-command-center .codicon {
+.xl-command-center .xl-icon {
   flex: 0 0 auto;
   font-size: 13px;
 }
@@ -107,6 +114,15 @@
   color: var(--xl-fg-dim);
 }
 
+.xl-titlebar__right {
+  display: flex;
+  flex: 2 1 20%;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: min-content;
+  height: 100%;
+}
+
 .xl-titlebar__actions {
   display: flex;
   flex: 0 0 auto;
@@ -118,46 +134,70 @@
 .xl-window-controls {
   display: flex;
   flex: 0 0 auto;
-  align-items: stretch;
-  height: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 14px;
 }
 
 .xl-window-controls__btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 100%;
-  color: var(--xl-fg-muted);
-  transition:
-    background-color var(--xl-dur-fast) var(--xl-ease),
-    color var(--xl-dur-fast) var(--xl-ease);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transition: transform var(--xl-dur-fast) var(--xl-ease);
 }
 
-.xl-window-controls__btn .codicon {
-  font-size: 14px;
-}
-
-.xl-window-controls__btn:hover {
-  background-color: var(--xl-bg-hover);
-  color: var(--xl-fg-strong);
+/* 视觉仍是 20px 圆点，命中热区外扩到 28×28（按钮间距 8px，热区恰好相接不重叠） */
+.xl-window-controls__btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
 }
 
 .xl-window-controls__btn:active {
-  background-color: var(--xl-bg-inactive-sel);
+  transform: scale(0.92);
 }
 
 .xl-window-controls__btn:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
-  outline-offset: -2px;
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 2px;
 }
 
-.xl-window-controls__btn--close:hover {
-  background-color: var(--xl-window-close-hover);
-  color: var(--xl-fg-on-accent);
+.xl-window-controls__dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transition: filter var(--xl-dur-fast) var(--xl-ease);
 }
 
-.xl-window-controls__btn--close:active {
-  background-color: var(--xl-window-close-hover);
+.xl-window-controls__btn--close .xl-window-controls__dot {
+  background-color: var(--xl-traffic-close);
+}
+
+.xl-window-controls__btn--min .xl-window-controls__dot {
+  background-color: var(--xl-traffic-min);
+}
+
+.xl-window-controls__btn--max .xl-window-controls__dot {
+  background-color: var(--xl-traffic-max);
+}
+
+.xl-window-controls__btn:hover .xl-window-controls__dot {
+  filter: brightness(1.08) saturate(1.1);
+}
+
+.xl-window-controls__btn:active .xl-window-controls__dot {
   filter: brightness(0.9);
+}
+
+/* 不支持 backdrop-filter 时退化为不透明色 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .xl-titlebar {
+    background-color: var(--xl-material-fallback);
+  }
 }

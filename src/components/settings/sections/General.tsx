@@ -1,25 +1,30 @@
-import { Switch } from "../../ui";
+import { Input, Switch } from "../../ui";
+
 import type { SectionProps } from "../types";
-import { Section } from "./Section";
+import { Row } from "./Section";
 
-/** 通用：连接行为 + 一期数据来源说明 */
-export function GeneralSection({ draft, update }: SectionProps) {
+/** 通用：重连与登录后执行 */
+export function GeneralSection({ draft, updateSettings }: SectionProps) {
+  const settings = draft.settings;
+
   return (
-    <Section title="通用" description="影响启动与连接行为的全局选项。">
+    <div className="xl-settings-general">
       <Switch
-        checked={draft.autoReconnect}
-        onChange={(autoReconnect) => update({ autoReconnect })}
+        checked={settings.autoReconnect}
+        onChange={(autoReconnect) => updateSettings({ autoReconnect })}
         label="连接意外中断后自动重连"
-        description="仅对当前工作区生效，重连成功后会恢复原终端标签。"
+        description="断线后自动恢复连接。"
       />
-
-      <div className="xl-settings-note">
-        <i className="codicon codicon-info" aria-hidden />
-        <p>
-          当前为前端演示版本：服务器、会话与终端输出全部来自 Mock
-          数据，不会连接或写入任何远程主机。
-        </p>
-      </div>
-    </Section>
+      <Row label="登录后执行" hint="打开终端后自动发送，留空不发送。">
+        <Input
+          value={settings.startupCommand}
+          placeholder="例如 cd /var/www && ll"
+          aria-label="登录后执行命令"
+          onChange={(event) =>
+            updateSettings({ startupCommand: event.target.value })
+          }
+        />
+      </Row>
+    </div>
   );
 }

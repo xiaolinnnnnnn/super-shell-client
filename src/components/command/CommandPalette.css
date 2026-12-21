@@ -1,4 +1,4 @@
-/* XLSSH · 命令面板（浮层本体在 overlay.css） */
+/* superShell · 命令面板（浮层本体在 overlay.css） */
 
 .xl-palette-scrim {
   position: fixed;
@@ -27,13 +27,20 @@
   font-size: var(--xl-fs-xs);
 }
 
+/* 命中字符：VS Code 用 quickInputList.focusHighlightForeground 染色，不加底色 */
+.xl-palette__hit {
+  background: none;
+  color: var(--xl-highlight);
+  font-weight: 600;
+}
+
 .xl-palette__footer {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 26px;
-  padding: 0 12px;
-  border-top: 1px solid var(--xl-border);
+  height: 30px;
+  padding: 0 14px;
+  border-top: 1px solid var(--xl-border-soft);
   color: var(--xl-fg-dim);
   font-size: var(--xl-fs-xs);
 }

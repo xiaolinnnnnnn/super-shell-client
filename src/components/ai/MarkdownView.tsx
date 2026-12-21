@@ -1,9 +1,14 @@
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { renderMarkdown } from "../../utils/markdown";
 import { toast } from "../../stores/toastStore";
 import "./MarkdownView.css";
 
-export function MarkdownView({ content }: { content: string }) {
+/** 内容没变就跳过整块（流式输出时历史消息的内容是不变的） */
+export const MarkdownView = memo(function MarkdownView({
+  content,
+}: {
+  content: string;
+}) {
   const html = useMemo(() => renderMarkdown(content), [content]);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -54,4 +59,4 @@ export function MarkdownView({ content }: { content: string }) {
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
-}
+});

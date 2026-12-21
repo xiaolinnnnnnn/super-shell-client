@@ -23,10 +23,33 @@ export interface FloatingOptions {
   gap?: number;
   /** 弹层最大高度硬上限，默认 320 */
   maxHeight?: number;
+  /**
+   * 垂直方向偏好：
+   * - auto（默认）：下方放得下就朝下，放不下才翻到上方；
+   * - top：只要上方放得下就固定朝上（上方不够时才退回下方）。
+   *   用于 Composer 工具行这类贴近窗口底部的选择器，保证同组下拉方向一致。
+   */
+  placement?: "auto" | "top";
   /** 计算弹层宽度（入参为按钮宽度）；不提供则沿用弹层自身的自然宽度（CSS min/max-width） */
   getWidth?: (anchorWidth: number) => number;
   /** 按钮被卸载时的回调（通常关闭弹层） */
   onAnchorGone?: () => void;
+}
+
+/**
+ * 垂直翻转判定（纯函数，便于单测）：
+ * 返回 true 表示弹层应落在锚点上方。
+ */
+export function resolveFlip(
+  placement: "auto" | "top",
+  spaceBelow: number,
+  spaceAbove: number,
+  wanted: number,
+): boolean {
+  if (placement === "top") {
+    return spaceAbove >= wanted || spaceAbove > spaceBelow;
+  }
+  return spaceBelow < wanted && (spaceAbove >= wanted || spaceAbove > spaceBelow);
 }
 
 export interface FloatingHandle {
@@ -44,6 +67,7 @@ export function mountFloating(
     align = "start",
     gap = 4,
     maxHeight = 320,
+    placement = "auto",
     getWidth,
     onAnchorGone,
   } = options;
@@ -68,25 +92,30 @@ export function mountFloating(
           : rect.left;
     left = Math.max(FLOATING_MARGIN, Math.min(left, vw - width - FLOATING_MARGIN));
 
-    /* 垂直：先按硬上限量一次内容自然高度，再决定朝向与最终高度 */
+    /* 垂直：先按硬上限量一次内容自然高度，再决定朝向 */
     popup.style.maxHeight = `${maxHeight}px`;
     const natural = popup.scrollHeight;
-    const cap = Math.min(natural, maxHeight);
+    const wanted = Math.min(natural, maxHeight);
     const spaceBelow = vh - rect.bottom - gap - FLOATING_MARGIN;
     const spaceAbove = rect.top - gap - FLOATING_MARGIN;
+    const flip = resolveFlip(placement, spaceBelow, spaceAbove, wanted);
+    const avail = Math.max(0, flip ? spaceAbove : spaceBelow);
+    /* 两侧都很挤时给一个下限，宁可轻微超出视口也不要缩成一条缝 */
+    const limited = Math.min(wanted, Math.max(avail, Math.min(wanted, 96)));
+    popup.style.maxHeight = `${Math.round(limited)}px`;
 
-    const fitsBelow = spaceBelow >= cap;
-    const fitsAbove = spaceAbove >= cap;
-    const flip = !fitsBelow && (fitsAbove || spaceAbove > spaceBelow);
-    const avail = flip ? spaceAbove : spaceBelow;
-    const finalHeight = Math.max(80, Math.min(cap, avail));
-    /* 用实测高度反推 top，翻转时弹层底边精确贴按钮上方 gap */
-    const top = flip ? rect.top - gap - finalHeight : rect.bottom + gap;
+    /*
+     * 关键：用**实际渲染高度**反推 top。
+     * 以前用「预算高度」反推，菜单项很少时（比如只有 2 项、高度 44px）
+     * 预算却按 80px 起算，弹层就会被顶到离按钮几十像素的空中。
+     * maxHeight 只封顶不撑高，所以这里必须量一次真实高度。
+     */
+    const height = popup.getBoundingClientRect().height;
+    const top = flip ? rect.top - gap - height : rect.bottom + gap;
 
     popup.style.width = `${Math.round(width)}px`;
     popup.style.left = `${Math.round(left)}px`;
     popup.style.top = `${Math.round(top)}px`;
-    popup.style.maxHeight = `${Math.round(finalHeight)}px`;
     popup.classList.toggle("is-flipped", flip);
   };
 
@@ -126,6 +155,34 @@ export function mountFloating(
   };
   raf = requestAnimationFrame(loop);
 
+  /*
+   * 弹层自身尺寸变化（字体晚到、图标加载、选项过滤后变短）不会改变锚点矩形，
+   * 旧实现因此会保留一次「按旧高度算出来的 top」，表现为弹层离按钮越来越远。
+   * 这里监听弹层尺寸，一变就重新贴边。
+   */
+  let resizing = false;
+  const observer =
+    typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(() => {
+          if (resizing) return;
+          resizing = true;
+          try {
+            lastSig = "";
+            update();
+          } finally {
+            resizing = false;
+          }
+        });
+  observer?.observe(popup);
+
+  /* 首帧内容可能还没排版完（字体、图标），下一帧再对齐一次 */
+  const settle = requestAnimationFrame(() => {
+    if (!alive) return;
+    lastSig = "";
+    update();
+  });
+
   return {
     refresh: () => {
       lastSig = "";
@@ -134,6 +191,8 @@ export function mountFloating(
     destroy: () => {
       alive = false;
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(settle);
+      observer?.disconnect();
       window.removeEventListener("scroll", reposition, listenerOpts);
       window.removeEventListener("resize", reposition, listenerOpts);
     },

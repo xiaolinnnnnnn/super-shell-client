@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { useServerStore } from "../../stores/serverStore";
 import { useUiStore } from "../../stores/uiStore";
 import { ActivityBarItem } from "./ActivityBarItem";
 import "./ActivityBar.css";
 
-export function ActivityBar() {
+/* 活动栏不依赖工作台尺寸：memo 避免拖拽分界线时重渲染 */
+export const ActivityBar = memo(function ActivityBar() {
   const activity = useUiStore((state) => state.activity);
   const setActivity = useUiStore((state) => state.setActivity);
   const sidebarVisible = useUiStore((state) => state.sidebarVisible);
@@ -28,6 +29,15 @@ export function ActivityBar() {
       ),
     [runtimes],
   );
+
+  const openCommands = () => {
+    if (activity === "commands" && sidebarVisible) {
+      setSidebarVisible(false);
+      return;
+    }
+    setActivity("commands");
+    setSidebarVisible(true);
+  };
 
   const openServers = () => {
     if (activity === "servers" && sidebarVisible) {
@@ -60,9 +70,11 @@ export function ActivityBar() {
           }
         />
         <ActivityBarItem
-          icon="files"
-          label="文件浏览（二期）"
-          disabled
+          icon="zap"
+          label="快捷命令"
+          shortcut="Ctrl+Shift+Q"
+          active={activity === "commands" && sidebarVisible}
+          onClick={openCommands}
         />
         {/* AI 助手不再占用活动栏：面板自带折叠手柄，
          * 显隐入口保留在标题栏按钮、Ctrl+Shift+A 与命令面板 */}
@@ -79,4 +91,4 @@ export function ActivityBar() {
       </div>
     </nav>
   );
-}
+});

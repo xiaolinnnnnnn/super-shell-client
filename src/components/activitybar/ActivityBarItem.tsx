@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Tooltip } from "../ui";
+import { Icon } from "../ui/Icon";
 import { cn } from "../../utils/cn";
 
 interface ActivityBarItemProps {
@@ -35,7 +36,7 @@ export function ActivityBarItem({
         onClick={onClick}
         style={style}
       >
-        <i className={cn("codicon", `codicon-${icon}`)} aria-hidden />
+        <Icon name={icon} />
         {badge}
       </button>
     </Tooltip>

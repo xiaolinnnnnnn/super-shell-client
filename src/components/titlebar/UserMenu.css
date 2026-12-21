@@ -1,0 +1,169 @@
+/* 标题栏右上角账号头像按钮（与主题切换 IconButton 等大：28×28）与账号面板 */
+
+.xl-avatar-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-strong);
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-avatar-btn:hover {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-avatar-btn:active {
+  background-color: var(--xl-bg-active);
+}
+
+.xl-avatar-btn:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 1px;
+}
+
+.xl-avatar-btn__initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--xl-accent);
+  color: var(--xl-fg-on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  user-select: none;
+}
+
+.xl-user-popover {
+  width: 232px;
+  padding: 6px;
+}
+
+.xl-user-popover .xl-popover__arrow {
+  left: auto;
+  right: 16px;
+}
+
+.xl-user-popover__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 10px;
+}
+
+.xl-user-popover__avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--xl-accent);
+  color: var(--xl-fg-on-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.xl-user-popover__identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.xl-user-popover__name {
+  overflow: hidden;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-user-popover__account {
+  overflow: hidden;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-user-popover__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.xl-user-popover__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--xl-radius-xs);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  text-align: left;
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-user-popover__item:hover,
+.xl-user-popover__item:focus-visible {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-user-popover__item:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: -1px;
+}
+
+.xl-user-popover__item.is-danger {
+  color: var(--xl-error);
+}
+
+.xl-user-popover__item.is-danger:hover,
+.xl-user-popover__item.is-danger:focus-visible {
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+.xl-user-popover__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--xl-fg-muted);
+  font-size: 14px;
+}
+
+.xl-user-popover__item.is-danger .xl-user-popover__icon {
+  color: var(--xl-error);
+}
+
+.xl-user-popover__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-user-popover__divider {
+  height: 1px;
+  margin: 6px 4px;
+  background-color: var(--xl-border-soft);
+}

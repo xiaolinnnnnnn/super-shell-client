@@ -1,0 +1,151 @@
+/* 24px 披露行（思考 / 工具 / 子 agent 共用） */
+
+.xl-flow {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.xl-flow__header {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.xl-flow__header:has(.xl-flow__accessory) {
+  gap: 8px;
+}
+
+.xl-flow__row {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
+  color: var(--xl-fg-muted);
+  transition: color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-flow__row[data-expandable] {
+  cursor: pointer;
+}
+
+.xl-flow__row[data-expandable]:hover,
+.xl-flow__row[data-expandable]:focus-visible {
+  color: var(--xl-fg);
+}
+
+.xl-flow__row:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: -2px;
+}
+
+/* 16px 图标位：内部字形 14px，悬浮时整体换成 chevron（同格叠加） */
+.xl-flow__leading {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  color: inherit;
+}
+
+.xl-flow__leading .xl-icon {
+  font-size: 14px;
+}
+
+.xl-flow__icon-idle {
+  display: inline-flex;
+  opacity: 1;
+  transition: opacity var(--xl-dur-fast) var(--xl-ease);
+}
+
+/* 收起时：图标位原地换成「朝右」箭头，暗示还能展开；
+ * 展开时：只留「朝下」箭头，示意可收起。 */
+.xl-flow__chevron {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.xl-flow__chevron-hover {
+  opacity: 0;
+  transition: opacity var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-flow__chevron-open {
+  opacity: 1;
+}
+
+.xl-flow__row[data-expandable]:hover .xl-flow__icon-idle,
+.xl-flow__row[data-expandable]:focus-visible .xl-flow__icon-idle {
+  opacity: 0;
+}
+
+.xl-flow__row[data-expandable]:hover .xl-flow__chevron-hover,
+.xl-flow__row[data-expandable]:focus-visible .xl-flow__chevron-hover {
+  opacity: 1;
+}
+
+/* 内容区：标题不收缩、摘要吃满剩余宽度并省略 */
+.xl-flow__body {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.xl-flow__body .xl-shimmer__content {
+  min-width: 0;
+}
+
+/* 三级墨色：标题 > 摘要 > 分隔点/状态，保证一行里也读得出层次 */
+.xl-flow__title {
+  flex: none;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+/* 2×2 分隔点：比文字更弱一档，只起断句作用 */
+.xl-flow__sep {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  margin: 0 8px;
+  border-radius: var(--xl-radius-2xs);
+  background-color: var(--xl-fg-dim);
+}
+
+.xl-flow__summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xl-flow__accessory {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .xl-flow__row,
+  .xl-flow__icon-idle,
+  .xl-flow__chevron-hover {
+    transition: none;
+  }
+}

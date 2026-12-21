@@ -1,11 +1,13 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { dualPersistStorage } from "../utils/dualCache";
 import type {
   ApprovalDecision,
   ApprovalRequest,
   PermissionMode,
   PermissionRule,
 } from "../types/approval";
-import { api } from "../utils/api";
+import { api } from "../services/api";
 
 export type RuleAction = "allow" | "ask" | "deny";
 
@@ -58,22 +60,50 @@ export function resolveAction(
   return "ask";
 }
 
-export const useApprovalStore = create<ApprovalState>((set, get) => ({
+const DEFAULT_RULES: PermissionRule[] = [
+  {
+    id: "rule-1",
+    match: "prefix",
+    pattern: "systemctl status",
+    action: "allow",
+  },
+  {
+    id: "rule-2",
+    match: "prefix",
+    pattern: "rm -rf",
+    action: "deny",
+  },
+];
+
+const PERMISSION_MODE_VALUES: PermissionMode[] = [
+  "manual",
+  "auto",
+  "full",
+  "custom",
+];
+
+function isPermissionMode(value: unknown): value is PermissionMode {
+  return PERMISSION_MODE_VALUES.includes(value as PermissionMode);
+}
+
+function isPermissionRule(value: unknown): value is PermissionRule {
+  if (!value || typeof value !== "object") return false;
+  const rule = value as Record<string, unknown>;
+  return (
+    typeof rule.id === "string" &&
+    (rule.match === "prefix" || rule.match === "regex") &&
+    typeof rule.pattern === "string" &&
+    (rule.action === "allow" ||
+      rule.action === "ask" ||
+      rule.action === "deny")
+  );
+}
+
+export const useApprovalStore = create<ApprovalState>()(
+  persist(
+    (set, get) => ({
   mode: "manual",
-  rules: [
-    {
-      id: "rule-1",
-      match: "prefix",
-      pattern: "systemctl status",
-      action: "allow",
-    },
-    {
-      id: "rule-2",
-      match: "prefix",
-      pattern: "rm -rf",
-      action: "deny",
-    },
-  ],
+  rules: DEFAULT_RULES,
   pending: [],
   decisions: {},
   history: [],
@@ -145,15 +175,24 @@ export const useApprovalStore = create<ApprovalState>((set, get) => ({
     void api.decideApproval(id, "rejected");
     return true;
   },
-}));
-
-/** 自动审批模式：卡片出现 1.2s 后自动放行（可撤销由 UI 处理） */
-export function scheduleAutoApprove(
-  requestId: string,
-  delayMs = 1200,
-): () => void {
-  const timer = window.setTimeout(() => {
-    void useApprovalStore.getState().decide(requestId, "approved");
-  }, delayMs);
-  return () => window.clearTimeout(timer);
-}
+    }),
+    {
+      name: "xl.approval.v1",
+      version: 1,
+      storage: dualPersistStorage as never,
+      partialize: (state) => ({ mode: state.mode, rules: state.rules }),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<
+          Pick<ApprovalState, "mode" | "rules">
+        >;
+        return {
+          ...current,
+          mode: isPermissionMode(saved.mode) ? saved.mode : current.mode,
+          rules: Array.isArray(saved.rules)
+            ? saved.rules.filter(isPermissionRule)
+            : current.rules,
+        };
+      },
+    },
+  ),
+);

@@ -1,4 +1,4 @@
-/* XLSSH · Workspace（Editor Area / Tabs / Terminal） */
+/* superShell · Workspace（Editor Area / Tabs / Terminal） */
 
 .xl-workspace {
   display: flex;
@@ -7,6 +7,14 @@
   min-width: 0;
   min-height: 0;
   background-color: var(--xl-bg-editor);
+}
+
+/* 极窄窗口下工作区守住编辑器区最小宽度（DEFAULT_EDITOR_MIN_DIMENSIONS.width = 220，
+ * 与 vendor/vscode editor.ts 一致）：左右栏保持默认宽度与样式不变，
+ * 溢出由 .xl-workbench__body 的 overflow:hidden 裁切（VS Code 同款取舍） */
+section.xl-workspace {
+  flex: 1 1 auto;
+  min-width: 220px;
 }
 
 .xl-workspace-empty {
@@ -20,11 +28,9 @@
   text-align: center;
 }
 
-.xl-workspace-empty__icon {
-  margin-bottom: 6px;
-  color: var(--xl-fg-dim);
-  font-size: 48px;
-  opacity: 0.6;
+.xl-workspace-empty__brand {
+  margin-bottom: 10px;
+  filter: drop-shadow(0 8px 20px var(--xl-accent-soft));
 }
 
 .xl-workspace-empty__title {
@@ -44,41 +50,57 @@
   margin-top: 8px;
 }
 
-/* ---------- 分屏容器 ---------- */
+/* ---------- 分组网格（VS Code GridView） ---------- */
+/* 分支是一条 SplitView 轴，slot 的像素尺寸由 utils/editorGrid.ts 的 layoutBranch 算出；
+ * sash 是 absolute overlay，不占布局尺寸，所以尺寸之和恒等于容器尺寸。 */
 
-.xl-panes {
+.xl-grid {
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
 }
 
-.xl-panes--row {
+.xl-grid--row {
   flex-direction: row;
 }
 
-.xl-panes--column {
+.xl-grid--column {
   flex-direction: column;
 }
 
-.xl-panes--single {
-  flex-direction: row;
-}
-
-.xl-panes__slot {
+.xl-grid__slot {
   position: relative;
   display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 0;
+  /* 不裁切：sash 的 4px 热区骑在分组边界上，两侧各占 2px */
+  overflow: visible;
+}
+
+/* 分屏分隔线：VS Code 相邻编辑器分组之间 1px（terminal.border #2B2B2B） */
+.xl-grid--row > .xl-grid__slot + .xl-grid__slot > .xl-pane {
+  border-left: 1px solid var(--xl-border);
+}
+
+.xl-grid--column > .xl-grid__slot + .xl-grid__slot > .xl-pane {
+  border-top: 1px solid var(--xl-border);
+}
+
+.xl-pane {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.xl-pane {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+/* 拖整组时的源分组淡化（VS Code 拖拽 group 的视觉反馈） */
+.xl-pane.is-drag-source {
+  opacity: 0.5;
 }
 
 .xl-pane__body {
@@ -88,98 +110,214 @@
   background-color: var(--xl-bg-editor);
 }
 
+/* 隐藏标签用 visibility 而不是 display:none：
+ * display:none 会让容器尺寸归零，xterm 的 canvas 需要重建，切回来会闪一下并触发
+ * 一次多余的 resize（shell 收到 SIGWINCH 重绘提示符）。VS Code 的编辑器分页同理。 */
 .xl-pane__view {
   position: absolute;
-  inset: 4px 0 0 4px;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-.xl-pane__view.is-hidden {
-  display: none;
+.xl-pane__view.is-active {
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .xl-terminal {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-terminal__host,
+.xl-terminal__screen {
   width: 100%;
   height: 100%;
 }
 
+/* 终端底色跟随配色方案（引擎写 --xl-terminal-bg），避免 Dracula / One Dark
+ * 等非编辑器配色的方案在滚动条槽与右侧留出编辑器底色。 */
+.xl-terminal__screen,
+.xl-terminal .xterm-viewport {
+  background-color: var(--xl-terminal-bg, var(--xl-bg-editor));
+}
+
+/* VS Code 的滚动条宽度为 14px（Modern UI 10px），滑块用半透明前景色 */
+.xl-terminal .xterm-viewport::-webkit-scrollbar {
+  width: 14px;
+}
+
+.xl-terminal .xterm-viewport::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--xl-radius-sm);
+  background-clip: content-box;
+  background-color: var(--xl-scrollbar-thumb);
+}
+
+.xl-terminal .xterm-viewport::-webkit-scrollbar-thumb:hover {
+  background-color: var(--xl-scrollbar-thumb-hover);
+}
+
+/* VS Code：终端左侧留 20px gutter（--vscode-spacing-size200），
+ * 让首列文字不贴边；viewport 反向偏移，使滚动条仍贴右缘。 */
 .xl-terminal .xterm {
-  padding: 2px 0 0 2px;
+  height: 100%;
+  padding-left: 20px;
+}
+
+.xl-terminal .xterm .xterm-scrollable-element {
+  margin-left: -20px;
+  padding-left: 20px;
+}
+
+.xl-terminal .xterm .xterm-screen {
+  z-index: 31;
 }
 
 /* 厂商 xterm.css 把 .xterm-viewport 写死为 #000，而 options.theme 只重绘 scrollable 层，
  * 于是浅色主题下会在上方 2px padding 条与右侧滚动条槽露出黑底（看起来像一圈黑框）。
  * 让视口跟随编辑器背景 Token，两个主题下都与正文同色。 */
 .xl-terminal .xterm-viewport {
-  background-color: var(--xl-bg-editor);
+  background-color: var(--xl-terminal-bg, var(--xl-bg-editor));
 }
 
-/* ---------- 分屏拖拽条 ---------- */
+/* ---------- 分组 sash（4px 透明热区；静止不可见，hover / 拖拽才画 4px 高亮线） ---------- */
 
-.xl-pane-sash {
+.xl-grid__sash {
   position: absolute;
   z-index: var(--xl-z-sash);
   background-color: transparent;
   touch-action: none;
+  outline: none;
 }
 
-.xl-pane-sash--col {
+.xl-grid__sash--col {
   top: 0;
   bottom: 0;
   right: -2px;
   width: var(--xl-sash-w);
-  cursor: col-resize;
+  /* VS Code sash.css：vertical → ew-resize，到极限改单向箭头 */
+  cursor: ew-resize;
 }
 
-.xl-pane-sash--row {
+.xl-grid__sash--row {
   left: 0;
   right: 0;
   bottom: -2px;
   height: var(--xl-sash-w);
-  cursor: row-resize;
+  cursor: ns-resize;
 }
 
-.xl-pane-sash::before {
+.xl-grid__sash.is-minimum {
+  cursor: e-resize;
+}
+
+.xl-grid__sash.is-maximum {
+  cursor: w-resize;
+}
+
+.xl-grid__sash--row.is-minimum {
+  cursor: s-resize;
+}
+
+.xl-grid__sash--row.is-maximum {
+  cursor: n-resize;
+}
+
+.xl-grid__sash.is-disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.xl-grid__sash::before {
   content: "";
   position: absolute;
-  background-color: var(--xl-border);
-  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+  /* vendor sash.css：静止态指示线完全透明（只有 hover / active 才上色），
+   * 分组之间只靠编辑器背景与标签条底色分界。 */
+  background-color: transparent;
+  transition:
+    top var(--xl-dur-fast) var(--xl-ease),
+    left var(--xl-dur-fast) var(--xl-ease),
+    height var(--xl-dur-fast) var(--xl-ease),
+    width var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease);
 }
 
-/* 指示线左/上边界直接压在 pane 边界上（50% 是整数偏移）：
+/* 指示线左/上边界直接压在分组边界上（50% 是整数偏移）：
  * 不再用 translate(-50%)，避开 dpr 1.5 下半像素导致的虚边。 */
-.xl-pane-sash--col::before {
+.xl-grid__sash--col::before {
   top: 0;
   bottom: 0;
   left: 50%;
   width: 1px;
 }
 
-.xl-pane-sash--row::before {
+.xl-grid__sash--row::before {
   left: 0;
   right: 0;
   top: 50%;
   height: 1px;
 }
 
-.xl-pane-sash:hover::before,
-.xl-pane-sash.is-dragging::before {
+.xl-grid__sash:hover::before,
+.xl-grid__sash.is-dragging::before,
+.xl-grid__sash:focus-visible::before {
   background-color: var(--xl-accent);
+}
+
+/* sash-hover-size（4px）高亮线：沿垂直轴的 sash 横向展开，沿水平轴的纵向展开 */
+.xl-grid__sash--col:hover::before,
+.xl-grid__sash--col.is-dragging::before,
+.xl-grid__sash--col:focus-visible::before {
+  left: calc(50% - var(--xl-sash-w) / 2);
+  width: var(--xl-sash-w);
+}
+
+.xl-grid__sash--row:hover::before,
+.xl-grid__sash--row.is-dragging::before,
+.xl-grid__sash--row:focus-visible::before {
+  top: calc(50% - var(--xl-sash-w) / 2);
+  height: var(--xl-sash-w);
 }
 
 /* ---------- 标签栏（35px / 左内距 20px） ---------- */
 
 .xl-tabs {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
-  align-items: stretch;
-  height: var(--xl-tab-h);
-  background-color: var(--xl-tab-inactive-bg);
+  align-items: center;
+  height: var(--xl-tabbar-h);
+  /* 标签栏专用灰底：与终端背景 / AI 面板拉开层次 */
+  background-color: var(--xl-tabbar-bg);
+}
+
+/* 标签栏底部 1px 分隔线：VS Code 用 `tabsBorder`（Dark Modern #2B2B2B）画在
+ * `.tabs-and-actions-container.tabs-border-bottom::after` 上，同样绝对定位、
+ * 不占布局高度（multieditortabscontrol.css:53-63）。 */
+.xl-tabs::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9;
+  height: 1px;
+  background-color: var(--xl-tab-bar-border);
+  pointer-events: none;
 }
 
 .xl-tabs__list {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
+  /* 上下各留 4px：激活标签的小阴影画在 padding 里，不被滚动容器的裁切边切掉 */
+  padding-block: 4px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -190,35 +328,63 @@
 }
 
 .xl-tab {
+  position: relative;
   display: flex;
+  /* VS Code 默认 tabSizing: 'fit'（editor.ts:44 `tabSizing: 'fit'`，设置项名
+   * `workbench.editor.tabSizing`，说明是「Always keep tabs large enough to show the
+   * full editor label」）。multieditortabscontrol.css:211-215 `.tab.sizing-fit`：
+   *   width: 120px; min-width: fit-content; flex-shrink: 0;
+   * 即基准宽 120px，标题更长时由 min-width: fit-content 长到完整显示文字，
+   * 且永不压缩（flex-shrink: 0）——放不下就横向滚动，而不是裁掉标题。 */
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
-  max-width: 200px;
-  height: 100%;
-  padding: 0 6px 0 20px;
-  border-top: 2px solid transparent;
-  border-right: 1px solid var(--xl-border);
-  background-color: var(--xl-tab-inactive-bg);
-  color: var(--xl-fg-muted);
+  width: 120px;
+  min-width: fit-content;
+  height: calc(var(--xl-tab-h) - 8px);
+  margin-left: 4px;
+  padding: 0 6px 0 10px;
+  border-radius: var(--xl-radius-sm);
+  background-color: transparent;
+  color: var(--xl-tab-inactive-fg);
   font-size: var(--xl-fs);
   cursor: pointer;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
 }
 
+/* VS Code 不给相邻标签画分隔线（`tab-divider` 在默认外观下 `display: none`），
+ * 标签之间只靠背景色区分：inactive 与标签栏底色同为 #181818，激活标签抬升到
+ * #1F1F1F。hover 同样抬到 #1F1F1F，且 tab.hoverForeground 未定义 ⇒ 文字色不变。 */
 .xl-tab:hover {
   background-color: var(--xl-bg-hover);
-  color: var(--xl-fg);
 }
 
 .xl-tab:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: -2px;
 }
 
 .xl-tab.is-active {
-  border-top-color: var(--xl-tab-active-border-top);
   background-color: var(--xl-tab-active-bg);
-  color: var(--xl-fg-strong);
+  box-shadow: var(--xl-shadow-sm);
+  color: var(--xl-tab-active-fg);
+}
+
+/* 未聚焦分组：VS Code 把前景色降到 50% 透明度、顶线换成 tab.unfocusedActiveBorderTop
+ * （Dark Modern #2B2B2B），背景色不变——这是多分组时唯一的分组焦点提示。 */
+.xl-pane:not(.is-active) .xl-tab {
+  color: var(--xl-tab-unfocused-inactive-fg);
+}
+
+.xl-pane:not(.is-active) .xl-tab.is-active {
+  color: var(--xl-tab-unfocused-active-fg);
+}
+
+/* 未聚焦分组：短横线保留蓝色但降低存在感，与分组文字变暗一致 */
+.xl-pane:not(.is-active) .xl-tab-indicator {
+  opacity: 0.4;
 }
 
 .xl-tab__icon {
@@ -233,15 +399,18 @@
 .xl-tab__label {
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .xl-tab__rename {
   flex: 1 1 auto;
   min-width: 0;
-  height: 20px;
+  height: 28px;
   padding: 0 4px;
-  border: 1px solid var(--xl-accent);
-  border-radius: 2px;
+  border: 1px solid var(--xl-focus-ring-color);
+  border-radius: var(--xl-radius-2xs);
   outline: none;
   background-color: var(--xl-bg-input);
   color: var(--xl-fg);
@@ -249,20 +418,33 @@
   user-select: text;
 }
 
+.xl-tab__rename:focus-visible {
+  outline: none;
+  box-shadow: var(--xl-focus-glow);
+}
+
 .xl-tab__close {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--xl-radius-xs);
   color: var(--xl-fg-muted);
   opacity: 0;
   transition: opacity var(--xl-dur-fast) var(--xl-ease);
 }
 
-.xl-tab__close .codicon {
+/* 视觉 20×20，命中热区用伪元素扩到 28×28 */
+.xl-tab__close::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.xl-tab__close .xl-icon {
   font-size: 14px;
 }
 
@@ -285,50 +467,105 @@
   padding: 0 6px;
 }
 
-.xl-terminal-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-/* ---------- 终端内搜索条（24px） ---------- */
+/* ---------- 终端查找条（VS Code simpleFindWidget） ---------- */
+/* 贴分组右上角、下缘圆角、editorWidget 底色；不遮住首行文字。 */
 
 .xl-terminal-search {
   position: absolute;
-  top: 8px;
-  right: 14px;
-  z-index: 5;
+  top: 0;
+  right: 18px;
+  z-index: 33;
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 24px;
-  padding: 0 2px 0 6px;
-  border: 1px solid var(--xl-border);
-  border-radius: var(--xl-radius-sm);
-  background-color: var(--xl-bg-elevated);
+  max-width: calc(100% - 64px);
+  height: 34px;
+  padding: 2px 4px;
+  border: 1px solid var(--xl-border-widget);
+  border-top: 0;
+  border-radius: 0 0 var(--xl-radius-sm) var(--xl-radius-sm);
+  background-color: var(--xl-bg-quickinput);
   box-shadow: var(--xl-shadow-sm);
-  animation: xl-fade-in var(--xl-dur-fast) var(--xl-ease);
+  animation: xl-find-slide var(--xl-dur-fast) var(--xl-ease);
 }
 
-.xl-terminal-search>.codicon {
-  color: var(--xl-fg-dim);
-  font-size: 13px;
+@keyframes xl-find-slide {
+  from {
+    transform: translateY(-34px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 .xl-terminal-search input {
-  width: 150px;
-  height: 100%;
-  padding: 0 4px;
-  border: 0;
+  width: 190px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: var(--xl-radius-2xs);
   outline: none;
-  background: transparent;
+  background-color: var(--xl-bg-input);
   color: var(--xl-fg);
   font-size: var(--xl-fs-sm);
   user-select: text;
 }
 
+.xl-terminal-search input:focus {
+  border-color: var(--xl-focus-ring-color);
+  outline: none;
+  box-shadow: var(--xl-focus-glow);
+}
+
 .xl-terminal-search input::placeholder {
   color: var(--xl-fg-dim);
+}
+
+.xl-terminal-search__count {
+  min-width: 46px;
+  padding: 0 2px;
+  color: var(--xl-fg-dim);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.xl-terminal-search__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--xl-radius-xs);
+  color: var(--xl-fg-muted);
+  font-family: var(--xl-font-mono);
+  font-size: 10px;
+}
+
+.xl-terminal-search__toggle:hover {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg);
+}
+
+.xl-terminal-search__toggle.is-active {
+  outline: 1px solid var(--xl-accent);
+  background-color: var(--xl-accent-soft);
+  color: var(--xl-fg-strong);
+}
+
+.xl-terminal-search__toggle:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 1px;
+}
+
+.xl-terminal-search__divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background-color: var(--xl-border-soft);
 }
 
 /* ---------- 连接中 / 失败态 ---------- */
@@ -345,13 +582,13 @@
   text-align: center;
 }
 
-.xl-tab-state>.codicon {
+.xl-tab-state>.xl-icon {
   margin-bottom: 4px;
   color: var(--xl-fg-dim);
   font-size: 28px;
 }
 
-.xl-tab-state>.codicon.is-spinning {
+.xl-tab-state>.xl-icon.is-spinning {
   animation: xl-spin 900ms linear infinite;
 }
 
@@ -378,4 +615,146 @@
   display: flex;
   gap: 8px;
   margin-top: 8px;
+}
+
+/* ---------- 拖拽吸附遮罩（VS Code editorDropTarget + 指针拖拽） ---------- */
+/* 挂到 body 上，坐标取分屏内容区的视口矩形：不会被分组的 overflow 裁切，
+ * 跨分组移动时也不会出现"遮罩被父级裁一半"的错位。 */
+
+.xl-drop-target {
+  position: fixed;
+  z-index: var(--xl-z-drag);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.xl-drop-target__zone {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--xl-accent);
+  background-color: var(--xl-drop-bg);
+  /* 区域切换走 --xl-dur-fast 的快速缓动，出现与淡出对称 */
+  transition:
+    left var(--xl-dur-fast) var(--xl-ease),
+    top var(--xl-dur-fast) var(--xl-ease),
+    width var(--xl-dur-fast) var(--xl-ease),
+    height var(--xl-dur-fast) var(--xl-ease),
+    opacity var(--xl-dur-fast) var(--xl-ease);
+  animation: xl-drop-fade var(--xl-dur-fast) var(--xl-ease);
+}
+
+@keyframes xl-drop-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.xl-drop-target__label {
+  padding: 3px 8px;
+  border-radius: var(--xl-radius-2xs);
+  background-color: var(--xl-btn-primary-bg);
+  color: var(--xl-fg-on-accent);
+  font-size: var(--xl-fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 浮动拖影：跟随指针，绝不接收指针事件（否则 elementFromPoint 命中自己） */
+.xl-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--xl-z-drag) + 1);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--xl-border-dropdown);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-menu);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  box-shadow: var(--xl-shadow-md);
+  opacity: 0.94;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.xl-drag-ghost span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xl-drag-ghost .xl-icon {
+  color: var(--xl-accent);
+  font-size: 14px;
+}
+
+.xl-drag-ghost__badge {
+  padding: 0 4px;
+  border-radius: var(--xl-radius-2xs);
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-muted);
+  font-size: 10px;
+}
+
+body.xl-drag-active {
+  cursor: grabbing;
+  user-select: none;
+}
+
+body.xl-drag-active * {
+  cursor: grabbing !important;
+}
+
+/* 空分组（VS Code 保留最后一个空编辑器组） */
+.xl-pane__empty {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+body.xl-is-resizing-v {
+  cursor: ns-resize;
+  user-select: none;
+}
+
+body.xl-is-resizing-v * {
+  cursor: ns-resize !important;
+}
+/* 标签插入竖线（VS Code `.tab.drop-target-left/right` 的指针拖拽版） */
+.xl-drop-caret {
+  position: fixed;
+  z-index: calc(var(--xl-z-drag) + 2);
+  width: 2px;
+  background-color: var(--xl-accent);
+  pointer-events: none;
+}
+
+/* 隐藏 xterm 的输入代理 textarea：VS Code 同款（自绘光标，避免原生 caret 闪动） */
+.xl-terminal .xterm .xterm-helper-textarea {
+  opacity: 0 !important;
+  outline: 0 !important;
+  caret-color: transparent;
+}
+
+/* 鼠标事件交给 shell（vim / top 等）时用默认光标，与 VS Code 一致 */
+.xl-terminal .xterm.enable-mouse-events .xterm-screen {
+  cursor: default;
+}
+
+.xl-terminal .xterm.xterm-cursor-pointer .xterm-screen {
+  cursor: pointer;
 }

@@ -1,5 +1,7 @@
 import { useId } from "react";
+import { motion } from "framer-motion";
 import { cn } from "../../utils/cn";
+import { SPRING_SNAPPY } from "../../utils/motion";
 
 interface SwitchProps {
   checked: boolean;
@@ -39,7 +41,12 @@ export function Switch({
         className={cn("xl-switch", checked && "is-on")}
         onClick={() => onChange(!checked)}
       >
-        <span className="xl-switch__thumb" aria-hidden />
+        <motion.span
+          className="xl-switch__thumb"
+          aria-hidden
+          animate={{ x: checked ? 18 : 0 }}
+          transition={SPRING_SNAPPY}
+        />
       </button>
     </div>
   );

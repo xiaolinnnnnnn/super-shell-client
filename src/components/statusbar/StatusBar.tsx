@@ -1,14 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
+import { Icon } from "../ui/Icon";
+
 import { useServerStore } from "../../stores/serverStore";
 import { useTerminalStore } from "../../stores/terminalStore";
 import { useUiStore } from "../../stores/uiStore";
 import { useApprovalStore } from "../../stores/approvalStore";
+import { requestBackendSyncNow, useSyncStore } from "../../stores/syncStore";
 import { PERMISSION_MODES } from "../../types/approval";
 import { formatClock } from "../../utils/format";
+import { switchThemeWithReveal } from "../../utils/themeTransition";
 import { cn } from "../../utils/cn";
 import "./StatusBar.css";
 
-export function StatusBar() {
+/* 状态栏内容只跟随 store：memo 避免拖拽分界线时重渲染 */
+export const StatusBar = memo(function StatusBar() {
   const servers = useServerStore((state) => state.servers);
   const runtimes = useServerStore((state) => state.runtimes);
   const tabs = useTerminalStore((state) => state.tabs);
@@ -16,7 +21,8 @@ export function StatusBar() {
   const activePaneId = useTerminalStore((state) => state.activePaneId);
   const setSidebarVisible = useUiStore((state) => state.setSidebarVisible);
   const theme = useUiStore((state) => state.theme);
-  const toggleTheme = useUiStore((state) => state.toggleTheme);
+  const apiMode = useUiStore((state) => state.settings.apiMode);
+  const syncPhase = useSyncStore((state) => state.phase);
   const mode = useApprovalStore((state) => state.mode);
   const [now, setNow] = useState(() => new Date());
 
@@ -62,7 +68,7 @@ export function StatusBar() {
             setSidebarVisible(true);
           }}
         >
-          <i className="codicon codicon-remote" aria-hidden />
+          <Icon name="remote" aria-hidden />
           <span>
             {activeServer
               ? `${activeServer.username}@${activeServer.host}`
@@ -70,18 +76,48 @@ export function StatusBar() {
           </span>
         </button>
         <span className="xl-statusbar__item" title="终端会话数">
-          <i className="codicon codicon-terminal" aria-hidden />
+          <Icon name="terminal" aria-hidden />
           <span className="xl-mono">{sessionCount}</span>
         </span>
       </div>
 
       <div className="xl-statusbar__group xl-statusbar__group--right">
-        <span
-          className="xl-statusbar__item xl-statusbar__mock"
-          title="一期为前端 Mock 数据，未连接真实 SSH 服务"
-        >
-          MOCK
-        </span>
+        {/* 数据源徽标：与设置里的 API 模式同源，避免"看着像真连着" */}
+        {apiMode === "mock" ? (
+          <span
+            className="xl-statusbar__item xl-statusbar__mock"
+            title="当前为演示模式，不会连接真实服务器"
+          >
+            演示模式
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={cn(
+              "xl-statusbar__item",
+              syncPhase === "offline" && "xl-statusbar__sync--offline",
+              (syncPhase === "connecting" || syncPhase === "idle") &&
+                "xl-statusbar__sync--connecting",
+            )}
+            title={
+              syncPhase === "online"
+                ? "服务已连接，数据自动同步（点击立即检查更新）"
+                : syncPhase === "offline"
+                  ? "服务暂不可用，正在自动重连（点击立即重试）"
+                  : "正在连接服务…"
+            }
+            aria-label={
+              syncPhase === "online"
+                ? "服务已连接"
+                : syncPhase === "offline"
+                  ? "服务暂不可用，正在自动重连"
+                  : "正在连接服务"
+            }
+            onClick={() => requestBackendSyncNow()}
+          >
+            <Icon name="server-process" aria-hidden />
+          </button>
+        )}
         <span
           className={cn(
             "xl-statusbar__item",
@@ -90,7 +126,7 @@ export function StatusBar() {
           )}
           title={`权限模式：${modeLabel}`}
         >
-          <i className="codicon codicon-shield" aria-hidden />
+          <Icon name="shield" aria-hidden />
           {modeLabel}
         </span>
         <button
@@ -98,9 +134,9 @@ export function StatusBar() {
           className="xl-statusbar__item"
           title={theme === "dark-modern" ? "切换到浅色主题" : "切换到深色主题"}
           aria-label={theme === "dark-modern" ? "切换到浅色主题" : "切换到深色主题"}
-          onClick={toggleTheme}
+          onClick={() => switchThemeWithReveal()}
         >
-          <i className="codicon codicon-color-mode" aria-hidden />
+          <Icon name="color-mode" aria-hidden />
         </button>
         <span className="xl-statusbar__item xl-mono">
           {formatClock(now)}
@@ -108,4 +144,4 @@ export function StatusBar() {
       </div>
     </footer>
   );
-}
+});

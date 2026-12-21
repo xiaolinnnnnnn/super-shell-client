@@ -1,0 +1,118 @@
+/* 重大改动强制更新弹窗：覆盖登录页与主界面，无法通过遮罩 / Esc 关闭 */
+
+.xl-update-mandatory-backdrop {
+  z-index: calc(var(--xl-z-command) + 10);
+  align-items: center;
+  padding: 24px;
+}
+
+.xl-dialog.xl-update-mandatory {
+  width: min(460px, calc(100vw - 48px));
+  margin-top: 0;
+  outline: none;
+}
+
+.xl-update-mandatory__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 18px 0;
+}
+
+.xl-update-mandatory__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-warning-soft);
+  color: var(--xl-warning);
+}
+
+.xl-update-mandatory__icon .xl-icon {
+  font-size: 17px;
+}
+
+.xl-update-mandatory__heading {
+  min-width: 0;
+}
+
+.xl-update-mandatory__title {
+  margin: 2px 0 0;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.xl-update-mandatory__desc {
+  margin: 4px 0 0;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-update-mandatory__notes {
+  max-height: 168px;
+  margin: 12px 18px 0;
+  padding: 8px 10px 8px 26px;
+  overflow-y: auto;
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-editor);
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.65;
+}
+
+.xl-update-mandatory__notes li + li {
+  margin-top: 2px;
+}
+
+.xl-update-mandatory__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 14px 18px 0;
+}
+
+.xl-update-mandatory__progress-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-update-mandatory__progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--xl-success);
+  transition: width 180ms linear;
+}
+
+.xl-update-mandatory__progress-text {
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-update-mandatory__error {
+  margin: 12px 18px 0;
+  color: var(--xl-error);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.5;
+}
+
+.xl-update-mandatory__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 18px 18px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .xl-update-mandatory__progress-track span {
+    transition: none;
+  }
+}

@@ -34,10 +34,22 @@ export function validateServerDraft(draft: ServerDraft): ServerDraftErrors {
     errors.username = "请填写用户名";
   }
 
+  /*
+   * 编辑已有连接时凭据可以留空：空值会由服务端沿用已加密保存的那份
+   * （见 SshConnectionService#updateConnection），所以这里只在「新建」时强制填写。
+   */
+  const editing = Boolean(draft.id);
   if (draft.authType === "password") {
-    if (!draft.password) errors.password = "请填写密码";
-  } else if (!(draft.privateKeyPath ?? "").trim()) {
-    errors.privateKeyPath = "请填写私钥文件路径";
+    if (!draft.password && !(editing && draft.hasStoredPassword)) {
+      errors.password = "请填写密码";
+    }
+  } else if (
+    !(draft.privateKeyPath ?? "").trim() &&
+    !(draft.privateKeyContent ?? "").trim() &&
+    !(editing && draft.hasStoredKey)
+  ) {
+    /* 两种填法都算：填绝对路径，或点右侧上传按钮把私钥内容读进来 */
+    errors.privateKeyPath = "请填写私钥路径，或点右侧按钮上传私钥文件";
   }
 
   return errors;

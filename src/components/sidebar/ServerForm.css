@@ -1,4 +1,4 @@
-/* XLSSH · 服务器表单
+/* superShell · 服务器表单
  * 一期形态变更：不再从左侧栏弹出，而是与设置一样的居中对话框（D-14）。 */
 
 .xl-serverform {
@@ -40,6 +40,20 @@
   gap: 12px;
   min-height: 0;
   padding: 14px 16px 16px;
+  /* 显式声明：高级设置 / 私钥字段展开后内容变长，这里必须能滚，
+   * 不能依赖对话框的 overflow:hidden 去裁。 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+
+/* 关键：表单里的每一块都不许被压扁。
+ * 列向 flex 的默认 flex-shrink 是 1，一旦某个区块自带 overflow:hidden
+ * （旧版高级设置卡片就是），它的 min-height:auto 会解析成 0，
+ * 于是内容被裁到几乎不可见、body 又因为"没溢出"而滚不动。
+ * 统一 flex:none，超出部分一律交给 body 滚动。 */
+.xl-serverform__body > * {
+  flex: 0 0 auto;
 }
 
 .xl-field {
@@ -76,6 +90,7 @@
 }
 
 .xl-field__hint {
+  margin: 4px 0 0;
   color: var(--xl-fg-dim);
   font-size: var(--xl-fs-xs);
   line-height: var(--xl-lh-ui);
@@ -94,12 +109,21 @@
 }
 
 .xl-swatch {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  width: 20px;
+  height: 20px;
   border: 1px solid transparent;
   border-radius: 50%;
   outline-offset: 2px;
   transition: transform var(--xl-dur-fast) var(--xl-ease);
+}
+
+/* 视觉 20×20，命中热区用伪元素扩到 28×28（与 8px 间距配合，相邻热区正好相接） */
+.xl-swatch::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
 }
 
 .xl-swatch:hover {
@@ -107,7 +131,7 @@
 }
 
 .xl-swatch:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
 }
 
 .xl-swatch.is-selected {
@@ -144,3 +168,162 @@
   gap: 8px;
   margin-left: auto;
 }
+/* ---------- 高级设置：二级标题 + 直接铺开字段 ----------
+ * 不再包一层灰色卡片：标题本身承担分隔（上方一根发丝线），
+ * 展开后的字段与上面的常规字段共用同一套栅格。 */
+
+.xl-form-section {
+  display: flex;
+  flex-direction: column;
+  padding-top: 2px;
+  border-top: 1px solid var(--xl-border);
+}
+
+.xl-form-section__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--xl-fg-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--xl-dur-fast) var(--xl-ease);
+}
+
+/* 悬浮只提亮文字（不画边框、不铺底色） */
+.xl-form-section__head:hover {
+  color: var(--xl-fg-strong);
+}
+
+.xl-form-section__head:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.xl-form-section__head .xl-icon {
+  flex: 0 0 auto;
+  color: var(--xl-fg-dim);
+  font-size: 14px;
+}
+
+.xl-form-section__title {
+  flex: 0 0 auto;
+  color: inherit;
+  font-size: var(--xl-fs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.xl-form-section__hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--xl-fg-dim);
+  font-size: 11px;
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xl-form-section__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 0 6px;
+  animation: xl-form-section-in var(--xl-dur-fast) var(--xl-ease);
+}
+
+/* [hidden] 的 display:none 会被上面的 display:flex 覆盖，必须显式声明 */
+.xl-form-section__body[hidden] {
+  display: none;
+}
+
+@keyframes xl-form-section-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 开关行 */
+.xl-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.xl-switch-row > span {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.xl-switch-row strong {
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  font-weight: 500;
+}
+
+.xl-switch-row small {
+  color: var(--xl-fg-dim);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* 原生 checkbox 开关：类名带 --native 后缀，避免与 ui/Switch 的 .xl-switch 撞名 */
+.xl-switch--native {
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 22px;
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-inactive-sel);
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+  appearance: none;
+  cursor: pointer;
+}
+
+.xl-switch--native::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  /* 关闭态滑块用中性灰：浅色主题下纯白滑块落在浅灰轨道上会整块消失 */
+  background-color: var(--xl-fg-muted);
+  box-shadow: var(--xl-shadow-thumb);
+  /* 与 ui/Switch 一致：回弹曲线在这套克制的界面里显得轻浮，统一用标准缓动 */
+  transition: transform var(--xl-dur) var(--xl-ease);
+}
+
+.xl-switch--native:checked {
+  background-color: var(--xl-accent);
+}
+
+.xl-switch--native:checked::after {
+  /* 打开态轨道是白的（强调色），滑块必须跟着翻成深色，否则白压白看不见 */
+  background-color: var(--xl-fg-on-accent);
+  transform: translateX(16px);
+}
+
+.xl-switch--native:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 2px;
+}
+

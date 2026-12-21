@@ -1,16 +1,15 @@
 import type {
   PromptOptimizeResult,
   AgentInfo,
-  ModelInfo,
-} from "../../types/ai";
-import type { ApprovalRequest } from "../../types/approval";
-import type { ChatMessage, ChatSession } from "../../types/chat";
+} from "../../../types/ai";
+import type { ApprovalRequest } from "../../../types/approval";
+import type { ChatMessage, ChatSession } from "../../../types/chat";
 import type {
   SendMessageInput,
   StreamDelta,
   Unsubscribe,
-} from "../../types/api";
-import { AGENTS, MODELS, SEED_MESSAGES, SEED_SESSIONS } from "./fixtures";
+} from "../../../types/api";
+import { AGENTS, SEED_MESSAGES, SEED_SESSIONS } from "./fixtures";
 
 const CHUNK_SIZE = 6;
 const CHUNK_DELAY = 22;
@@ -188,10 +187,6 @@ class AiHub {
     { request: ApprovalRequest; reply: Reply; messageId: string; sessionId: string }
   >();
 
-  listModels(): Promise<ModelInfo[]> {
-    return Promise.resolve(MODELS);
-  }
-
   listAgents(): Promise<AgentInfo[]> {
     return Promise.resolve(AGENTS);
   }
@@ -327,14 +322,6 @@ class AiHub {
         });
       }, 900);
     });
-  }
-
-  rollbackSession(
-    _sessionId: string,
-    _messageId: string,
-  ): Promise<{ archived: number }> {
-    // 归档数量以本地状态为准（Mock）；接 Java 后改用服务端返回值
-    return Promise.resolve({ archived: 0 });
   }
 
   /* ---------------- 内部 ---------------- */

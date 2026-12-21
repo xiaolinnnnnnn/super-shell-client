@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "../../stores/toastStore";
-import { terminalHandles } from "../workspace/terminalRegistry";
 import { Menu, type MenuEntry } from "./Menu";
+import { SelectAllIcon } from "./icons";
 
 /**
  * 全局右键策略（§4.9）：阻断浏览器 / WebView2 的原生上下文菜单，
@@ -12,14 +12,16 @@ import { Menu, type MenuEntry } from "./Menu";
  * 会先执行并被 defaultPrevented 识别，这里不再重复处理。
  */
 
-type MenuTarget =
-  | { kind: "terminal"; x: number; y: number; tabId: string }
-  | {
-    kind: "input";
-    x: number;
-    y: number;
-    element: HTMLInputElement | HTMLTextAreaElement;
-  };
+/**
+ * 终端右键菜单由 services/terminal/XtermEngine 独占（它需要拿到 xterm 上的
+ * 选区状态与查找 / 分屏等能力），这里只处理输入框，避免两套菜单抢同一个事件。
+ */
+type MenuTarget = {
+  kind: "input";
+  x: number;
+  y: number;
+  element: HTMLInputElement | HTMLTextAreaElement;
+};
 
 /** 只有文本类输入框才需要编辑菜单 */
 function isEditableField(
@@ -41,13 +43,9 @@ function isEditableField(
 }
 
 async function copyText(text: string): Promise<void> {
-  if (!text) {
-    toast.info("没有可复制的内容");
-    return;
-  }
+  if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
-    toast.success("已复制");
   } catch {
     toast.error("复制失败", "当前环境不允许访问剪贴板");
   }
@@ -87,18 +85,6 @@ export function ContextMenuGuard() {
       const el = event.target;
       if (!(el instanceof HTMLElement)) return;
 
-      const terminalHost = el.closest<HTMLElement>(".xl-terminal");
-      const tabId = terminalHost?.dataset.tabId;
-      if (terminalHost && tabId && terminalHandles.has(tabId)) {
-        setTarget({
-          kind: "terminal",
-          x: event.clientX,
-          y: event.clientY,
-          tabId,
-        });
-        return;
-      }
-
       const field = el.closest<HTMLInputElement | HTMLTextAreaElement>(
         "input, textarea",
       );
@@ -118,114 +104,52 @@ export function ContextMenuGuard() {
 
   if (!target) return null;
 
-  let entries: MenuEntry[] = [];
-
-  if (target.kind === "terminal") {
-    const handle = terminalHandles.get(target.tabId);
-    entries = [
-      {
-        type: "item",
-        id: "copy",
-        label: "复制选中内容",
-        icon: "copy",
-        disabled: !handle,
-        onSelect: () => {
-          void handle
-            ?.copy()
-            .then(() => toast.success("已复制终端选中内容"))
-            .catch(() => toast.error("复制失败", "未选中内容或剪贴板不可用"));
-        },
+  const field = target.element;
+  const entries: MenuEntry[] = [
+    {
+      type: "item",
+      id: "copy",
+      label: "复制",
+      icon: "copy",
+      onSelect: () => {
+        const selected = field.value.slice(
+          field.selectionStart ?? 0,
+          field.selectionEnd ?? 0,
+        );
+        void copyText(selected || field.value);
       },
-      {
-        type: "item",
-        id: "paste",
-        label: "粘贴",
-        icon: "clippy",
-        disabled: !handle,
-        onSelect: () => {
-          void handle
-            ?.paste()
-            .catch(() => toast.error("粘贴失败", "当前环境不允许读取剪贴板"));
-        },
+    },
+    {
+      type: "item",
+      id: "paste",
+      label: "粘贴",
+      icon: "clippy",
+      onSelect: () => {
+        void navigator.clipboard
+          .readText()
+          .then((text) => {
+            if (text) insertIntoField(field, text);
+          })
+          .catch(() => toast.error("粘贴失败", "当前环境不允许读取剪贴板"));
       },
-      { type: "separator", id: "sep" },
-      {
-        type: "item",
-        id: "select-all",
-        label: "全选",
-        icon: "select-all",
-        shortcut: "Ctrl+A",
-        disabled: !handle,
-        onSelect: () => handle?.selectAll(),
-      },
-      {
-        type: "item",
-        id: "clear",
-        label: "清屏",
-        icon: "clear-all",
-        disabled: !handle,
-        onSelect: () => handle?.clear(),
-      },
-    ];
-  } else {
-    const field = target.element;
-    entries = [
-      {
-        type: "item",
-        id: "copy",
-        label: "复制",
-        icon: "copy",
-        onSelect: () => {
-          const selected = field.value.slice(
-            field.selectionStart ?? 0,
-            field.selectionEnd ?? 0,
-          );
-          void copyText(selected || field.value);
-        },
-      },
-      {
-        type: "item",
-        id: "paste",
-        label: "粘贴",
-        icon: "clippy",
-        onSelect: () => {
-          void navigator.clipboard
-            .readText()
-            .then((text) => {
-              if (text) insertIntoField(field, text);
-              else toast.info("剪贴板为空");
-            })
-            .catch(() => toast.error("粘贴失败", "当前环境不允许读取剪贴板"));
-        },
-      },
-      { type: "separator", id: "sep" },
-      {
-        type: "item",
-        id: "select-all",
-        label: "全选",
-        icon: "select-all",
-        onSelect: () => field.select(),
-      },
-      {
-        type: "item",
-        id: "clear",
-        label: "清除",
-        icon: "close",
-        onSelect: () => {
-          field.focus();
-          field.select();
-          insertIntoField(field, "");
-        },
-      },
-    ];
-  }
+    },
+    { type: "separator", id: "sep" },
+    {
+      type: "item",
+      id: "select-all",
+      label: "全选",
+      /* 与终端内容区右键菜单共用同一个自绘图标，两处观感一致 */
+      icon: <SelectAllIcon />,
+      onSelect: () => field.select(),
+    },
+  ];
 
   return (
     <Menu
       x={target.x}
       y={target.y}
       entries={entries}
-      ariaLabel={target.kind === "terminal" ? "终端" : "编辑"}
+      ariaLabel="编辑"
       onClose={() => setTarget(null)}
     />
   );

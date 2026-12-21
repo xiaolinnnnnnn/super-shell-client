@@ -1,0 +1,76 @@
+/* 标题栏常规更新横幅：紧凑胶囊 + 绿色立即更新按钮，紧邻「隐藏主侧栏」左侧 */
+
+.xl-update-banner {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin-right: 4px;
+  padding: 0 4px 0 9px;
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-success-soft);
+  color: var(--xl-fg);
+  white-space: nowrap;
+}
+
+.xl-update-banner__text {
+  font-size: var(--xl-fs-xs);
+  line-height: 1;
+  color: var(--xl-fg);
+}
+
+.xl-update-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--xl-radius-2xs);
+  background-color: var(--xl-success);
+  color: var(--xl-bg-editor);
+  font-size: var(--xl-fs-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    filter var(--xl-dur-fast) var(--xl-ease),
+    transform var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-update-banner__cta:hover {
+  filter: brightness(1.08);
+}
+
+.xl-update-banner__cta:active {
+  filter: brightness(0.94);
+  transform: scale(0.97);
+}
+
+.xl-update-banner__cta:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 1px;
+}
+
+.xl-update-banner__progress {
+  display: inline-flex;
+  width: 42px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-update-banner__progress span {
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--xl-success);
+  transition: width 180ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xl-update-banner__cta,
+  .xl-update-banner__progress span {
+    transition: none;
+  }
+}

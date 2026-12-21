@@ -1,19 +1,23 @@
-import { useEffect, useRef } from "react";
-import { api } from "../../utils/api";
+import { memo, useEffect, useRef } from "react";
+import { Icon } from "../ui/Icon";
+
+import { api } from "../../services/api";
 import type { ChatSession } from "../../types/chat";
 import { useApprovalStore } from "../../stores/approvalStore";
 import { useChatStore } from "../../stores/chatStore";
 import { toast } from "../../stores/toastStore";
-import { useUiStore } from "../../stores/uiStore";
 import { cn } from "../../utils/cn";
-import { IconButton } from "../ui";
+import { IconButton, TabIndicator } from "../ui";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
 import { SessionHistoryDrawer } from "./SessionHistoryDrawer";
 import "./AiPanel.css";
 
-export function AiPanel({ width: widthOverride }: { width?: number }) {
-  const width = useUiStore((state) => state.auxWidth);
+/**
+ * AI 辅助栏。宽度由工作台以 CSS 变量 `--xl-aux-w` 下发（同 VS Code part 容器），
+ * 拖拽分界线不重建消息列表——流式输出时列表本身已经很便宜了。
+ */
+export const AiPanel = memo(function AiPanel() {
   const sessions = useChatStore((state) => state.sessions);
   const openTabIds = useChatStore((state) => state.openTabIds);
   const activeSessionId = useChatStore((state) => state.activeSessionId);
@@ -22,7 +26,6 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
   const newSession = useChatStore((state) => state.newSession);
   const openTab = useChatStore((state) => state.openTab);
   const closeTab = useChatStore((state) => state.closeTab);
-  const init = useChatStore((state) => state.init);
   const tabsRef = useRef<HTMLDivElement>(null);
 
   /* tab 顺序即 openTabIds 顺序；会话被真删时它已从 sessions 消失，这里自然收口 */
@@ -30,9 +33,9 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
     .map((id) => sessions.find((session) => session.id === id))
     .filter((session): session is ChatSession => session !== undefined);
 
+  /* 会话 / 模型 / 智能体由 App 的后端同步监测统一加载（前端先启动时后端恢复后自动补齐）；
+   * 这里只接入审批事件：入队 → 标记消息等待中 → 高风险额外提示 */
   useEffect(() => {
-    void init();
-    // 审批请求统一在此接入：入队 → 标记消息等待中 → 高风险额外提示
     return api.onApprovalRequested((request) => {
       useApprovalStore.getState().enqueue(request);
       const waiting = useApprovalStore
@@ -44,7 +47,7 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
         toast.warning("AI 请求执行高风险命令", request.command);
       }
     });
-  }, [init]);
+  }, []);
 
   // 切 tab 后把活动 tab 滚进视野（窄面板下 tab 条横向滚动）
   useEffect(() => {
@@ -56,11 +59,7 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
   }, [activeSessionId]);
 
   return (
-    <aside
-      className="xl-ai"
-      style={{ width: widthOverride ?? width }}
-      aria-label="AI 助手"
-    >
+    <aside className="xl-ai" aria-label="AI 助手">
       <header className="xl-ai__header">
         <div
           ref={tabsRef}
@@ -77,6 +76,10 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
             const step = event.key === "ArrowRight" ? 1 : -1;
             const next = tabs[(index + step + tabs.length) % tabs.length];
             void openTab(next.id);
+            /* roving tabindex：焦点跟着选中项走，下次按方向键仍从当前标签继续 */
+            tabsRef.current
+              ?.querySelector<HTMLElement>(`[data-session="${next.id}"]`)
+              ?.focus();
           }}
         >
           {tabs.map((session) => {
@@ -91,6 +94,13 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
                 title={session.title}
                 className={cn("xl-ai__tab", active && "is-active")}
                 onClick={() => void openTab(session.id)}
+                onKeyDown={(event) => {
+                  /* 只处理落在标签本体上的按键；内部关闭按钮的 Enter/Space 交给它自己 */
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  void openTab(session.id);
+                }}
                 /* 中键关闭：与终端标签栏一致 */
                 onAuxClick={(event) => {
                   if (event.button === 1) closeTab(session.id);
@@ -107,11 +117,15 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
                     closeTab(session.id);
                   }}
                 >
-                  <i className="codicon codicon-close" aria-hidden />
+                  <Icon name="close" aria-hidden />
                 </button>
               </div>
             );
           })}
+          <TabIndicator
+            listRef={tabsRef}
+            watch={`${activeSessionId}:${tabs.map((session) => session.id).join("|")}`}
+          />
         </div>
 
         <div className="xl-ai__actions">
@@ -131,4 +145,4 @@ export function AiPanel({ width: widthOverride }: { width?: number }) {
       </div>
     </aside>
   );
-}
+});

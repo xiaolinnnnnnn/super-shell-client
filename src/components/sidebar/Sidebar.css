@@ -1,22 +1,28 @@
-/* XLSSH · Sidebar 容器与通用区块 */
+/* superShell · Sidebar 容器与通用区块 */
 
 .xl-sidebar {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
+  /* 宽度由 .xl-workbench__body 上的 CSS 变量下发（拖拽时只改这个变量） */
+  width: var(--xl-sidebar-w, 300px);
   min-width: 0;
   height: 100%;
   overflow: hidden;
-  background-color: var(--xl-bg-sidebar);
+  background-color: var(--xl-material-bar);
+  backdrop-filter: var(--xl-blur);
+  -webkit-backdrop-filter: var(--xl-blur);
 }
 
+/* 与右侧终端 / AI 标签栏同高（36px），三列的横线落在同一条水平线上 */
 .xl-sidebar__header {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
-  height: var(--xl-titlebar-h);
+  height: var(--xl-tabbar-h);
   padding: 0 6px 0 20px;
+  box-shadow: inset 0 -1px 0 var(--xl-border-soft);
 }
 
 .xl-sidebar__title {
@@ -64,7 +70,7 @@
   color: var(--xl-fg-dim);
 }
 
-.xl-sidebar-empty__icon .codicon {
+.xl-sidebar-empty__icon .xl-icon {
   font-size: 24px;
 }
 
@@ -78,4 +84,9 @@
   margin-bottom: 6px;
   color: var(--xl-fg-dim);
   font-size: var(--xl-fs-sm);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .xl-sidebar {
+    background-color: var(--xl-material-fallback);
+  }
 }

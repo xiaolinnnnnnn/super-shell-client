@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "../../utils/cn";
+import { Icon } from "./Icon";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
@@ -40,9 +41,9 @@ export function Button({
       )}
     >
       {loading ? (
-        <i className="codicon codicon-loading xl-btn__spinner" aria-hidden />
+        <Icon name="loading" spin className="xl-btn__spinner" />
       ) : (
-        icon && <i className={cn("codicon", `codicon-${icon}`)} aria-hidden />
+        icon && <Icon name={icon} />
       )}
       {children && <span className="xl-btn__label">{children}</span>}
     </button>

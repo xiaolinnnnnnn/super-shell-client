@@ -1,10 +1,13 @@
+import { motion } from "framer-motion";
 import { useToastStore, type ToastTone } from "../../stores/toastStore";
+import { DURATION_LEAVE, EASE_STANDARD, SPRING_DEFAULT } from "../../utils/motion";
+import { Icon } from "./Icon";
 
 const ICONS: Record<ToastTone, string> = {
-  info: "codicon-info",
-  success: "codicon-pass",
-  warning: "codicon-warning",
-  error: "codicon-error",
+  info: "info",
+  success: "pass",
+  warning: "warning",
+  error: "error",
 };
 
 export function ToastHost() {
@@ -16,8 +19,9 @@ export function ToastHost() {
   return (
     <div className="xl-toast-host" role="region" aria-label="通知">
       {toasts.map((item) => (
-        <div
+        <motion.div
           key={item.id}
+          layout
           role="status"
           aria-live="polite"
           className={[
@@ -25,8 +29,19 @@ export function ToastHost() {
             `xl-toast--${item.tone}`,
             item.leaving ? "is-leaving" : "",
           ].join(" ")}
+          initial={{ opacity: 0, y: 12, scale: 0.96 }}
+          animate={
+            item.leaving
+              ? {
+                  opacity: 0,
+                  y: 8,
+                  scale: 0.98,
+                  transition: { duration: DURATION_LEAVE, ease: EASE_STANDARD },
+                }
+              : { opacity: 1, y: 0, scale: 1, transition: SPRING_DEFAULT }
+          }
         >
-          <i className={`codicon ${ICONS[item.tone]}`} aria-hidden />
+          <Icon name={ICONS[item.tone]} />
           <div className="xl-toast__body">
             <div className="xl-toast__title">{item.title}</div>
             {item.description && <div>{item.description}</div>}
@@ -49,9 +64,9 @@ export function ToastHost() {
             aria-label="关闭通知"
             onClick={() => dismiss(item.id)}
           >
-            <i className="codicon codicon-close" aria-hidden />
+            <Icon name="close" />
           </button>
-        </div>
+        </motion.div>
       ))}
     </div>
   );

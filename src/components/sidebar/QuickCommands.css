@@ -1,0 +1,193 @@
+/* 快捷命令面板（主侧栏） */
+
+.xl-qc {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.xl-qc__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  height: 35px;
+  padding: 0 8px 0 16px;
+}
+
+.xl-qc__title {
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.xl-qc__search {
+  flex: 0 0 auto;
+  padding: 0 12px 8px;
+}
+
+.xl-qc__editor {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 12px 8px;
+  padding: 8px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-qc__editor-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.xl-qc__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+}
+
+.xl-qc__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 30px 7px 8px;
+  border-radius: var(--xl-radius-sm);
+  color: var(--xl-fg);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-qc__item:hover {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-qc__item:active {
+  background-color: var(--xl-bg-active);
+}
+
+.xl-qc__item.is-editing {
+  outline: 1px solid var(--xl-accent);
+}
+
+.xl-qc__item-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.xl-qc__name {
+  overflow: hidden;
+  font-size: var(--xl-fs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xl-qc__command {
+  overflow: hidden;
+  color: var(--xl-fg-dim);
+  font-family: var(--xl-font-mono);
+  font-size: var(--xl-fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xl-qc__item-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.xl-qc__label {
+  padding: 0 4px;
+  border-radius: var(--xl-radius-2xs);
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-muted);
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.xl-qc__count {
+  color: var(--xl-fg-dim);
+  font-size: 10px;
+}
+
+.xl-qc__play {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--xl-radius-sm);
+  color: var(--xl-fg-muted);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-qc__play .xl-icon {
+  font-size: 13px;
+}
+
+/* 视觉 22×22，命中热区用伪元素扩到 28×28 */
+.xl-qc__play::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+.xl-qc__item:hover .xl-qc__play,
+.xl-qc__item:focus-within .xl-qc__play {
+  opacity: 1;
+}
+
+.xl-qc__play:hover {
+  background-color: var(--xl-bg-active);
+  color: var(--xl-fg-strong);
+}
+
+.xl-qc__play:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+.xl-qc__empty {
+  padding: 16px 8px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  text-align: center;
+}
+
+.xl-qc__hint {
+  flex: 0 0 auto;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--xl-border-soft);
+  color: var(--xl-fg-dim);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.xl-qc__hint code {
+  padding: 0 2px;
+  border-radius: var(--xl-radius-2xs);
+  background-color: var(--xl-bg-inactive-sel);
+  color: var(--xl-fg-muted);
+  font-family: var(--xl-font-mono);
+}

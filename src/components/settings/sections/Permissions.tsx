@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { PERMISSION_MODES, type PermissionRule } from "../../../types/approval";
+import { confirmFullAccess } from "../../../stores/permissionPrompt";
 import { cn } from "../../../utils/cn";
 import { Button, IconButton, Input, Select } from "../../ui";
 import type { SectionProps } from "../types";
@@ -84,7 +85,16 @@ export function PermissionsSection({ draft, update }: SectionProps) {
                   checked && "is-checked",
                   mode.id === "full" && "is-danger",
                 )}
-                onClick={() => update({ permissionMode: mode.id })}
+                onClick={() => {
+                  if (mode.id === "full" && draft.permissionMode !== "full") {
+                    /* 与 Composer 选择器一致：点选即弹风险确认，取消则保持原选项 */
+                    void confirmFullAccess().then((confirmed) => {
+                      if (confirmed) update({ permissionMode: "full" });
+                    });
+                    return;
+                  }
+                  update({ permissionMode: mode.id });
+                }}
               >
                 <span className="xl-settings-mode__radio" aria-hidden />
                 <span className="xl-settings-mode__text">
@@ -99,15 +109,12 @@ export function PermissionsSection({ draft, update }: SectionProps) {
         </div>
         {custom && (
           <p className="xl-settings-hint">
-            自定义模式按下列规则自上而下匹配，未命中时默认询问。
+            自上而下匹配，未命中时默认询问。
           </p>
         )}
       </Section>
 
-      <Section
-        title="自定义规则"
-        description="仅在「自定义」模式下生效；空规则的命令匹配会被忽略。"
-      >
+      <Section title="自定义规则">
         <div className="xl-settings-rules">
           {draft.rules.length === 0 && (
             <p className="xl-settings-rules__empty">还没有规则，所有命令都会询问。</p>

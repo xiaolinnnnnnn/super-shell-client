@@ -1,0 +1,35 @@
+/* superShell · 模型配置模态弹窗（复用连接配置弹窗的布局与字段样式） */
+
+/* 可能叠在设置对话框之上（同为 fixed，这里显式抬高一层） */
+.xl-modelform-backdrop {
+  z-index: calc(var(--xl-z-dialog) + 6);
+  padding: 0 24px;
+}
+
+.xl-modelform {
+  width: min(580px, calc(100vw - 48px));
+  margin-top: 8vh;
+  max-height: min(80vh, 760px);
+  outline: none;
+}
+
+.xl-modelform .xl-serverform__body {
+  gap: 14px;
+  padding: 16px 16px 18px;
+}
+
+.xl-modelform__effort {
+  flex: 0 0 132px;
+}
+
+.xl-modelform .xl-input__suffix .xl-iconbtn {
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+}
+
+/* 保存失败等提示直接复用连接弹窗的 probe 行，仅调整顶部间距 */
+.xl-modelform .xl-serverform__probe {
+  margin: 2px 0 0;
+  line-height: var(--xl-lh-ui);
+}

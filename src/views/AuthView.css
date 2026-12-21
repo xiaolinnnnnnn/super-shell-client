@@ -1,0 +1,599 @@
+/* ============================================================================
+ * 首屏登录 / 注册页：全局终端式会话界面（不再嵌套内窗口）
+ * 留白充足、左对齐阅读流、细边框与克制的强调色；颜色/间距全部走 token
+ * ==========================================================================*/
+
+.xl-auth {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--xl-bg-editor);
+  color: var(--xl-fg);
+}
+
+/* 登录/注册页背景层：字符流体画布固定在内容之下，不随表单滚动 */
+.xl-auth__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.xa-field-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xa-fluid {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.xa-ascii {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 右下角棱镜晶体：位于字符背景之上、正文内容之下，跟随鼠标漂移 */
+.xa-prism {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.xa-prism > div {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.xa-prism canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.xl-auth__main {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.xa-shell {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 5vh, 48px);
+  width: min(920px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: clamp(32px, 9vh, 104px) clamp(20px, 4vw, 40px) 56px;
+}
+
+/* ---------- 全局标题：superShell + 操作提示 ---------- */
+
+.xa-head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--xl-border-soft);
+}
+
+.xa-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.xa-brand__name {
+  color: var(--xl-fg-strong);
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+/* 品牌字标：原生文字负责布局与无障碍，WebGL 画布叠加局部扭曲 / RGB 分离 / 高斯模糊 */
+.xa-fluidword {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.xa-fluidword__source {
+  display: inline-block;
+  white-space: pre;
+}
+
+.xa-fluidword__text {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* 带 Logo 的字标：宿主与源布局均为 flex，避免内联基线产生额外行高 */
+.xa-fluidword--logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.xa-fluidword--logo .xa-fluidword__source {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.xa-fluidword__logo {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.xa-fluidword__canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.xa-fluidword[data-fluid="on"] .xa-fluidword__source {
+  opacity: 0;
+  user-select: none;
+}
+
+.xa-fluidword[data-fluid="on"] .xa-fluidword__canvas {
+  display: block;
+}
+
+.xa-keyhint {
+  padding-bottom: 3px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* ---------- 会话舞台 ---------- */
+
+.xa-stage {
+  width: 100%;
+  max-width: 560px;
+}
+
+.xa-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.xa-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.xa-line--cmd {
+  margin-bottom: 4px;
+  color: var(--xl-fg-strong);
+  font-family: var(--xl-font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.xa-line--progress {
+  color: var(--xl-fg-muted);
+  font-family: var(--xl-font-mono);
+  font-size: 12.5px;
+}
+
+.xa-prompt {
+  color: var(--xl-accent);
+  font-weight: 600;
+}
+
+/* 命令行标题文字：可点击返回开始使用，悬浮由灰变蓝 */
+.xa-cmdlink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--xl-fg-muted);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xa-cmdlink:hover:not(:disabled),
+.xa-cmdlink:focus-visible {
+  color: var(--xl-accent);
+  outline: none;
+}
+
+.xa-cmdlink:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ---------- 菜单（无边框，仅淡分割线与输入行一致） ---------- */
+
+.xa-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.xa-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--xl-border);
+  color: var(--xl-fg-muted);
+  text-align: left;
+  transition: border-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xa-menu__item:hover,
+.xa-menu__item.is-active {
+  border-bottom-color: var(--xl-border-strong);
+}
+
+.xa-menu__item:focus-visible {
+  outline: none;
+}
+
+.xa-menu__marker {
+  width: 14px;
+  flex: 0 0 auto;
+  color: var(--xl-accent);
+  font-family: var(--xl-font-mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.xa-menu__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.xa-menu__title {
+  color: var(--xl-fg-strong);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.xa-menu__hint {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+/* ---------- 表单步骤 ---------- */
+
+.xa-form {
+  gap: 18px;
+}
+
+/* 步骤栈：当前输入向 Z 轴前移放大，其余已填项后退缩小并轻微高斯模糊 */
+.xa-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.xa-item {
+  transform-origin: left center;
+  transition:
+    transform 260ms var(--xl-ease-decelerate),
+    filter 260ms var(--xl-ease),
+    opacity 260ms var(--xl-ease);
+  will-change: transform, filter;
+}
+
+.xa-item--active {
+  position: relative;
+  z-index: 2;
+  transform: perspective(900px) translateZ(16px);
+  filter: blur(0);
+  opacity: 1;
+}
+
+.xa-item--past {
+  transform: perspective(900px) translateZ(-42px);
+  filter: blur(0.75px);
+  opacity: 0.62;
+  cursor: pointer;
+}
+
+.xa-item--past:hover,
+.xa-item--past:focus-within {
+  filter: blur(0.2px);
+  opacity: 0.84;
+}
+
+.xa-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: xa-line-in 200ms var(--xl-ease-decelerate) both;
+}
+
+.xa-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xa-field__label {
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  font-weight: 500;
+}
+
+.xa-field__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--xl-border-strong);
+  transition:
+    border-color var(--xl-dur-fast) var(--xl-ease),
+    background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xa-field__row:hover {
+  border-bottom-color: var(--xl-fg-dim);
+}
+
+.xa-field__row:focus-within {
+  border-bottom-color: var(--xl-accent);
+}
+
+.xa-field__row.is-invalid {
+  border-bottom-color: var(--xl-error);
+}
+
+.xa-field__sigil {
+  width: 14px;
+  flex: 0 0 auto;
+  color: var(--xl-accent);
+  font-family: var(--xl-font-mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.xa-field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--xl-fg-strong);
+  font-family: var(--xl-font-mono);
+  font-size: 14px;
+  line-height: 1.4;
+  outline: none;
+  caret-color: var(--xl-accent);
+}
+
+.xa-field__input::placeholder {
+  color: var(--xl-fg-dim);
+  opacity: 0.7;
+}
+
+/* 隐藏 WebView2 / Edge 自带的密码显示按钮，避免与自定义小眼睛重复 */
+.xa-field__input::-ms-reveal,
+.xa-field__input::-ms-clear {
+  display: none;
+}
+
+.xa-field__input::-webkit-credentials-auto-fill-button {
+  display: none !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.xa-field__input:disabled {
+  opacity: 0.6;
+}
+
+.xa-eye {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--xl-radius-sm);
+  color: var(--xl-fg-dim);
+  font-size: 16px;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xa-eye:hover:not(:disabled) {
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xa-eye:active:not(:disabled) {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+.xa-eye:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 1px;
+}
+
+.xa-eye:disabled {
+  opacity: 0.45;
+}
+
+/* 输入行提示（校验 / 登录失败 / 网络不可用等）：统一为紧贴横线的纯文字，不使用外框或底色 */
+.xa-field__error {
+  margin: -2px 0 0;
+  color: var(--xl-error);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.45;
+}
+
+/* 密码规则：文字 + 短下划线，满足时由灰变绿（无外框） */
+.xa-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 2px;
+}
+
+.xa-rule {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-bottom: 2px;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  line-height: 1.3;
+  transition: color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xa-rule::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--xl-border-strong);
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xa-rule.is-ok {
+  color: var(--xl-success);
+}
+
+.xa-rule.is-ok::after {
+  background-color: var(--xl-success);
+}
+
+/* 已回答的步骤：终端回显行，点击修改 */
+.xa-echo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--xl-border-soft);
+  background-color: transparent;
+  color: var(--xl-fg);
+  font-family: var(--xl-font-mono);
+  font-size: 13.5px;
+  text-align: left;
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xa-echo:hover:not(:disabled) {
+  background-color: var(--xl-bg-hover);
+}
+
+.xa-echo:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: -1px;
+}
+
+.xa-echo__label {
+  flex: 0 0 auto;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+.xa-echo__value {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--xl-fg-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 说明文字（绑定官网账号时）：纯文字提示，不使用外框或底色 */
+.xa-note {
+  margin: 0;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.55;
+}
+
+/* 加载指示 */
+.xa-spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--xl-border-strong);
+  border-top-color: var(--xl-accent);
+  border-radius: 50%;
+  animation: xa-spin 800ms linear infinite;
+  flex: 0 0 auto;
+}
+
+@keyframes xa-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes xa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .xa-shell {
+    padding-top: 36px;
+  }
+
+  .xa-field__row {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 44px;
+    padding: 6px 2px;
+  }
+
+  .xa-field__input {
+    min-height: 30px;
+  }
+}

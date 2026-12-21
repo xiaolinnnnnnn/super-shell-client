@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "../../utils/cn";
 import type { ConnectionStatus } from "../../types/server";
+import { Icon } from "./Icon";
 
 interface StatusDotProps {
   status: ConnectionStatus;
@@ -73,7 +74,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className={cn("xl-empty", compact && "xl-empty--compact", className)}>
-      <i className={cn("codicon", `codicon-${icon}`)} aria-hidden />
+      <Icon name={icon} />
       <p className="xl-empty__title">{title}</p>
       {description && <p className="xl-empty__desc">{description}</p>}
       {children && <div className="xl-empty__actions">{children}</div>}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "../../utils/cn";
 import { clamp } from "../../utils/format";
+import type { SashState } from "../../utils/splitLayout";
 
 interface SashProps {
   /** 当前宽度；折叠态下它就是“上次宽度”，用于恢复 / 键盘唤回 */
@@ -15,21 +16,34 @@ interface SashProps {
    * “压到阈值→吸附隐藏→继续外拖→重新拉出”，不会出现掉焦点、需要二次起拖。
    */
   collapsed: boolean;
-  onChange: (value: number) => void;
-  onReset: () => void;
   /**
-   * 磁吸阈值：拖拽过程中宽度低于该值就直接吸附隐藏面板（VS Code / Tabby 拖到底即折叠的手感）。
-   * 未传时保持原有的“卡在 min”行为。
+   * 尺寸变化。`live` 表示来自指针拖拽的中间帧——调用方应只更新当屏尺寸，
+   * 不要写回持久化状态（VS Code SplitView 拖拽期间尺寸存在视图里，
+   * onDidSashEnd 才回写工作台布局）。
    */
-  snapBelow?: number;
-  /** 命中磁吸阈值时隐藏面板 */
-  onCollapse?: () => void;
-  /** 从折叠态拉出到 min 以上时显示面板 */
+  onChange: (value: number, live?: boolean) => void;
+  /** 指针拖拽结束且确实移动过：此时才把最终尺寸落库 */
+  onEnd?: () => void;
+  onReset: () => void;
+  /** 从折叠态拉出到阈值以上时显示面板 */
   onExpand?: () => void;
+  /**
+   * 磁吸折叠：拖到“小于最小尺寸的一半”时收起面板。
+   * 对应 SplitView 的 `IView.snap`（sidebarPart.ts / paneCompositePart.ts 均为 true）
+   * 与 `resize()` 里的 snapBefore/snapAfter：limitDelta = minDelta ∓ halfMinSize。
+   */
+  onCollapse?: () => void;
+  /**
+   * VS Code SashState：决定光标形状与是否可拖拽。
+   * 拖到“邻居全到最小尺寸”的位置时只会往一个方向可拖，光标随之变成单向箭头。
+   */
+  state?: SashState;
   label: string;
 }
 
 const STEP = 16;
+/** 磁吸阈值 = 最小尺寸的一半（VS Code `Math.floor(viewMinimumSize / 2)`） */
+const snapAt = (min: number) => Math.max(1, Math.floor(min / 2));
 /** 指针进入折叠手柄内侧该范围即点亮指示线（VS Code 折叠侧栏的感应区手感） */
 const HOVER_RANGE = 48;
 /** 折叠态拖拽热区：贴在分界线上的窄条，避免吞掉编辑区左侧的点击 */
@@ -49,15 +63,18 @@ export function Sash({
   collapsed,
   onChange,
   onReset,
-  snapBelow,
-  onCollapse,
   onExpand,
+  onCollapse,
+  onEnd,
+  state = "enabled",
   label,
 }: SashProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
   const [near, setNear] = useState(false);
   const side = direction === 1 ? "left" : "right";
+  /** 折叠手柄是“拖出来”的独立交互，不参与极限光标语义 */
+  const sashState = collapsed ? "enabled" : state;
 
   /** 拖拽会话只用 refs 承载，effect 不随父组件重渲染而重挂（否则监听器中途失效） */
   const liveRef = useRef({
@@ -66,12 +83,17 @@ export function Sash({
     max,
     direction,
     collapsed,
-    snapBelow,
     onChange,
-    onCollapse,
     onExpand,
+    onCollapse,
+    onEnd,
     startX: 0,
     startValue: value,
+    /**
+     * 起拖时的宽度。磁吸收起时写回它，等同 VS Code `setVisible(false, snapBefore.size)`
+     * 把宽度存进 cachedVisibleSize——面板保持隐藏，下次 Ctrl+B / 键盘唤回回到原宽度。
+     */
+    snapValue: value,
   });
   liveRef.current = {
     ...liveRef.current,
@@ -80,14 +102,15 @@ export function Sash({
     max,
     direction,
     collapsed,
-    snapBelow,
     onChange,
-    onCollapse,
     onExpand,
+    onCollapse,
+    onEnd,
   };
-  const openedRef = useRef(false);
-  /** 本次拖拽是否已经把面板磁吸折叠：折叠后直接松手应当保持折叠，不再唤回 */
+  /** 本次拖拽是否被磁吸收起过：松手时把 cachedVisibleSize 写回 store */
   const snappedRef = useRef(false);
+  /** 本次拖拽是否真的产生过位移（决定松手时要不要把尺寸落库） */
+  const movedRef = useRef(false);
 
   /* ---------- 折叠态感应区：只做视觉提示，不拦截点击 ---------- */
   useEffect(() => {
@@ -123,47 +146,53 @@ export function Sash({
 
     const onMove = (event: PointerEvent) => {
       const live = liveRef.current;
+      // 宽度即“指针到分界线的距离”：折叠/展开切换后无需重算基准，可一路连续拖拽。
       const raw = live.startValue + (event.clientX - live.startX) * live.direction;
+      const threshold = snapAt(live.min);
+      movedRef.current = true;
 
-      // 允许下探到 min 以下才有“越拖越窄→啪一下收起”的连续感
-      const floor =
-        live.snapBelow !== undefined && live.onCollapse
-          ? Math.min(live.min, live.snapBelow)
-          : live.min;
-
-      if (
-        live.snapBelow !== undefined &&
-        live.onCollapse &&
-        raw < live.snapBelow
-      ) {
-        if (!live.collapsed) {
-          /* 折叠前把宽度定格在起拖值：否则下探写入的宽度会被 store 夹到 min，
-           * 之后恢复面板时变成最窄而不是原宽度。 */
-          live.onChange(Math.max(live.min, live.startValue));
-          live.onCollapse();
-          snappedRef.current = true;
-        }
+      /* 折叠态 → 展开：越过半个最小尺寸即唤醒（磁吸恢复）。
+       * 宽度取虚拟宽度 raw 本身并夹到最小尺寸——SplitView.resize 里隐藏视图的
+       * 起始尺寸是 0，恢复帧算出的就是 `clamp(0 + delta)`，所以面板先以最小宽度
+       * 出现，指针再往外移多少就宽多少（不会先跳到收起前的宽度）。 */
+      if (live.collapsed) {
+        if (raw < threshold || !live.onExpand) return;
+        snappedRef.current = false;
+        live.onExpand();
+        live.onChange(clamp(raw, live.min, live.max));
+        live.collapsed = false;
         return;
       }
 
-      if (live.collapsed) {
-        // 折叠→展开需要真正拖到 min（与 snapBelow 之间留出滞回，避免边界抖动）
-        if (raw < live.min || !live.onExpand) return;
-        openedRef.current = true;
-        live.onExpand();
+      /* 展开态 → 折叠：面板先停在最小尺寸，继续拖到半个最小尺寸以内即吸附收起。
+       * 折叠不重定基准：VS Code 的 sashDragState.sizes 是起拖那一刻的快照，
+       * 收起/展开都沿用同一套虚拟宽度，往回拖只要重新越过阈值就展开。 */
+      if (live.onCollapse && raw < threshold) {
+        snappedRef.current = true;
+        live.onCollapse();
+        live.collapsed = true;
+        return;
       }
-      live.onChange(clamp(raw, floor, live.max));
+
+      live.onChange(clamp(raw, live.min, live.max), true);
     };
 
     const finish = () => {
-      /* 起拖时就是折叠态、松手前始终没拉出过（轻拖未达 min，或只是点了一下）：
-       * 从折叠边缘起拖 / 点击本身就代表“要打开”，松手时按上次宽度唤回。
-       * 若是本次拖拽刚磁吸折叠的，则尊重用户意图，保持折叠。 */
+      /* 折叠态下没拉出阈值就松手（轻拖 / 单纯点一下）：什么都不做。
+       * VS Code 里隐藏视图的 sash 只有“拖出来”这一条鼠标路径：
+       * onDidReset（双击）遇到隐藏的 snap 视图直接 return，单击更不会触发 change。
+       * 键盘唤回（Enter / Home / 方向键）仍走 open(value)。 */
       const live = liveRef.current;
-      if (live.collapsed && !openedRef.current && !snappedRef.current) {
-        live.onExpand?.();
-        live.onChange(clamp(live.value, live.min, live.max));
+      /* 本次被磁吸收起：把起拖时的宽度写回去（面板仍隐藏），
+       * 下次从手柄唤回时才能回到原宽度而不是被夹到的 170。 */
+      if (snappedRef.current) {
+        live.onChange(clamp(live.snapValue, live.min, live.max));
       }
+      /* 尺寸落库只在“确实拖过”的松手时发生：单纯点击分界线不能把当前屏的
+       * 挤压尺寸写成新的期望宽度（否则窗口回弹就失效了）。 */
+      if (movedRef.current) live.onEnd?.();
+      movedRef.current = false;
+      snappedRef.current = false;
       setDragging(false);
     };
 
@@ -191,6 +220,7 @@ export function Sash({
       aria-orientation="vertical"
       aria-label={collapsed ? `拖拽展开${label}` : label}
       aria-expanded={!collapsed}
+      aria-disabled={sashState === "disabled"}
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={Math.round(clamp(value, min, max))}
@@ -201,6 +231,7 @@ export function Sash({
         collapsed && `xl-sash--collapsed-${side}`,
         collapsed && (near || dragging) && "is-near",
         dragging && "is-dragging",
+        sashState !== "enabled" && `is-${sashState}`,
       )}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -209,8 +240,9 @@ export function Sash({
         /* 折叠态起拖以 0 为基准：宽度即“指针到分界线的距离”，
          * 拉出后面板边缘正好跟着指针，不会一下子跳到上次宽度处 */
         liveRef.current.startValue = collapsed ? 0 : value;
-        openedRef.current = false;
+        liveRef.current.snapValue = value;
         snappedRef.current = false;
+        movedRef.current = false;
         setDragging(true);
       }}
       onDoubleClick={() => (collapsed ? undefined : onReset())}

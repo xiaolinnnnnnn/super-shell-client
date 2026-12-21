@@ -1,0 +1,122 @@
+.xl-boot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--xl-bg-editor);
+  color: var(--xl-fg);
+}
+
+.xl-boot__main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xl-space-4);
+  padding: var(--xl-space-8);
+  text-align: center;
+}
+
+.xl-boot__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xl-space-3);
+}
+
+.xl-boot__logo {
+  flex: none;
+}
+
+.xl-boot__title {
+  margin: 0;
+  color: var(--xl-fg);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.xl-boot__progress {
+  position: relative;
+  width: min(280px, 64vw);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--xl-bg-active);
+}
+
+.xl-boot__progress-bar {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background-color: var(--xl-accent);
+  transition:
+    width 320ms var(--xl-ease-decelerate),
+    background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+/* 真实阶段之间的等待期用高光扫过提示仍在运行，不伪造百分比 */
+.xl-boot__progress.is-running .xl-boot__progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: xl-boot-sheen 1.3s var(--xl-ease) infinite;
+}
+
+@keyframes xl-boot-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.xl-boot__progress.is-error .xl-boot__progress-bar {
+  background-color: var(--xl-error);
+}
+
+.xl-boot__status {
+  margin: 0;
+  min-height: calc(var(--xl-fs) * var(--xl-lh-read));
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs);
+  line-height: var(--xl-lh-read);
+}
+
+.xl-boot__status.is-error {
+  color: var(--xl-error);
+}
+
+.xl-boot__logpath {
+  margin: 0;
+  max-width: min(520px, 86vw);
+  overflow: hidden;
+  color: var(--xl-fg-dim);
+  font-family: var(--xl-font-mono);
+  font-size: var(--xl-fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xl-boot__actions {
+  display: flex;
+  gap: var(--xl-space-2);
+  margin-top: var(--xl-space-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xl-boot__progress-bar {
+    transition: none;
+  }
+
+  .xl-boot__progress.is-running .xl-boot__progress-bar::after {
+    animation: none;
+  }
+}

@@ -45,7 +45,7 @@ export class MockShell {
   start(): void {
     this.enqueue(
       [
-        `Welcome to XLSSH 0.1.0 (mock session)`,
+        `Welcome to superShell 0.1.0 (mock session)`,
         `  ${this.info.serverName} · 演示环境，命令输出为本地模拟`,
         `  输入 \x1b[36mhelp\x1b[0m 查看可用命令`,
         "",

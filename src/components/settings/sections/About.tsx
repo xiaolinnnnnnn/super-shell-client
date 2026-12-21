@@ -1,41 +1,29 @@
-import { Badge } from "../../ui";
+import { useUpdateStore } from "../../../stores/updateStore";
+import { BrandMark } from "../../ui";
+
 import { Section } from "./Section";
 
-const ROWS: Array<{ label: string; value: string }> = [
-  { label: "版本", value: "0.1.0 · 前端演示版" },
-  { label: "桌面外壳", value: "Tauri 2（无边框自绘标题栏）" },
-  { label: "界面栈", value: "React 19 · TypeScript · xterm 6" },
-  { label: "数据来源", value: "Mock API（浏览器内存）" },
-];
-
-/** 关于：版本、栈与一期边界说明 */
+/** 关于：版本信息与凭据安全提示 */
 export function AboutSection() {
+  const version = useUpdateStore((state) => state.currentVersion);
   return (
     <Section
-      title="关于 XLSSH"
-      description="面向运维场景的 SSH 工作台：终端、AI 助手与服务器管理在同一窗口内协同。"
+      title="关于 superShell"
+      description="本地优先的 SSH 智能运维工作台。"
     >
-      <dl className="xl-settings-about">
-        {ROWS.map((row) => (
-          <div key={row.label} className="xl-settings-about__row">
-            <dt>{row.label}</dt>
-            <dd>{row.value}</dd>
-          </div>
-        ))}
-        <div className="xl-settings-about__row">
-          <dt>当前阶段</dt>
-          <dd>
-            <Badge tone="warning">MOCK</Badge> 后端接入 Java Spring
-            后，会话持久化与历史回滚将由服务端接管。
-          </dd>
+      <div className="xl-settings-about-card">
+        <BrandMark size={36} />
+        <div className="xl-settings-about-meta">
+          <span className="xl-settings-about-name">superShell</span>
+          <span className="xl-settings-about-version">
+            <span className="xl-settings-about-version__dot" aria-hidden />
+            v{version}
+          </span>
         </div>
-      </dl>
+      </div>
 
       <div className="xl-settings-note">
-        <i className="codicon codicon-shield" aria-hidden />
-        <p>
-          演示版本不会发起真实 SSH 连接，也不会把服务器凭据写入本地存储。
-        </p>
+        <p>Copyright 2026 xiaolin All Rights Reserved.</p>
       </div>
     </Section>
   );

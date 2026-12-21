@@ -1,4 +1,7 @@
+import { Icon } from "../ui/Icon";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { SPRING_SOFT } from "../../utils/motion";
 import { useApprovalStore } from "../../stores/approvalStore";
 import { useChatStore } from "../../stores/chatStore";
 import { toast } from "../../stores/toastStore";
@@ -6,6 +9,7 @@ import { useUiStore, type ThemeName } from "../../stores/uiStore";
 import { cn } from "../../utils/cn";
 import { Button, IconButton } from "../ui";
 import { AboutSection } from "./sections/About";
+import { ChangelogSection } from "./sections/Changelog";
 import { AiSection } from "./sections/Ai";
 import { AppearanceSection } from "./sections/Appearance";
 import { GeneralSection } from "./sections/General";
@@ -27,6 +31,7 @@ const NAV: NavItem[] = [
   { id: "terminal", label: "终端", icon: "terminal", render: (p) => <TerminalSection {...p} /> },
   { id: "ai", label: "AI 助手", icon: "sparkle", render: (p) => <AiSection {...p} /> },
   { id: "permissions", label: "权限规则", icon: "shield", render: (p) => <PermissionsSection {...p} /> },
+  { id: "changelog", label: "更新日志", icon: "history", render: () => <ChangelogSection /> },
   { id: "about", label: "关于", icon: "info", render: () => <AboutSection /> },
 ];
 
@@ -36,9 +41,7 @@ function readDraft(): SettingsDraft {
   const approval = useApprovalStore.getState();
   return {
     theme: ui.theme,
-    terminalFontSize: ui.settings.terminalFontSize,
-    terminalFontFamily: ui.settings.terminalFontFamily,
-    autoReconnect: ui.settings.autoReconnect,
+    settings: { ...ui.settings },
     modelId: chat.modelId,
     agentId: chat.agentId,
     permissionMode: approval.mode,
@@ -78,7 +81,11 @@ export function SettingsDialog() {
     setDraft(readDraft());
     setSection("general");
     // AI 分区需要模型 / 智能体目录，面板折叠时可能尚未初始化
-    void useChatStore.getState().init();
+    void useChatStore.getState().init().then(() => {
+      /* 目录加载完再回填一次：agentId 是「按当前目录解析出来的值」，不是固定默认值 */
+      const chat = useChatStore.getState();
+      setDraft((prev) => ({ ...prev, modelId: chat.modelId, agentId: chat.agentId }));
+    });
     dialogRef.current?.focus();
     const frame = requestAnimationFrame(() => {
       if (document.activeElement === document.body) dialogRef.current?.focus();
@@ -127,28 +134,34 @@ export function SettingsDialog() {
     if (patch.theme) useUiStore.getState().setTheme(patch.theme);
   };
 
+  const updateSettings = (patch: Partial<SettingsDraft["settings"]>) =>
+    setDraft((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, ...patch },
+    }));
+
   const apply = () => {
     const rules = draft.rules
       .map((rule) => ({ ...rule, pattern: rule.pattern.trim() }))
       .filter((rule) => rule.pattern);
     const ui = useUiStore.getState();
     ui.setTheme(draft.theme);
-    ui.updateSettings({
-      terminalFontSize: draft.terminalFontSize,
-      terminalFontFamily: draft.terminalFontFamily,
-      autoReconnect: draft.autoReconnect,
-    });
-    useChatStore.getState().setModel(draft.modelId);
-    useChatStore.getState().setAgent(draft.agentId);
+    ui.updateSettings(draft.settings);
+    const chat = useChatStore.getState();
+    /* 模型选择在 AI 分区已即时绑定；这里只处理草稿里尚未落地的情况 */
+    if (draft.modelId && draft.modelId !== chat.modelId) {
+      void chat.setModel(draft.modelId);
+    }
+    /*
+     * 智能体不能直接写 draft.agentId：切换 mock / http 后目录会整体变化，
+     * 旧 id（mock 预设的 ops 等）后端并不认识，必须按新目录重新解析一次。
+     */
+    void chat.refreshCatalog(draft.agentId);
     useApprovalStore.getState().setMode(draft.permissionMode);
     useApprovalStore.getState().setRules(rules);
     committed.current = true;
     closeOverlay();
-    if (draft.permissionMode === "full") {
-      toast.warning("已启用完全访问", "AI 将直接执行命令，不再逐条询问");
-    } else {
-      toast.success("设置已保存");
-    }
+    toast.success("设置已保存");
   };
 
   const current = NAV.find((item) => item.id === section) ?? NAV[0];
@@ -156,20 +169,27 @@ export function SettingsDialog() {
   /* 只有关闭/取消按钮（或 Esc）能关：点遮罩空区域不再关闭对话框 */
   return (
     <div className="xl-backdrop xl-settings-backdrop">
-      <div
+      <motion.div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="xl-settings-title"
         tabIndex={-1}
         className="xl-settings"
+        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={SPRING_SOFT}
       >
         <header className="xl-settings__header">
           <div className="xl-settings__heading">
             <h2 id="xl-settings-title" className="xl-settings__title">
               设置
             </h2>
-            <span className="xl-settings__subtitle">本地演示 · 更改需点击应用</span>
+            <span className="xl-settings__subtitle">
+              {draft.settings.apiMode === "http"
+                ? "正式服务 · 更改需点击应用"
+                : "演示模式 · 更改需点击应用"}
+            </span>
           </div>
           <IconButton icon="close" label="关闭设置" onClick={closeOverlay} />
         </header>
@@ -203,10 +223,7 @@ export function SettingsDialog() {
                       ?.focus();
                   }}
                 >
-                  <i
-                    className={cn("codicon", `codicon-${item.icon}`)}
-                    aria-hidden
-                  />
+                  <Icon name={item.icon} />
                   <span className="xl-ellipsis">{item.label}</span>
                 </button>
               );
@@ -219,7 +236,7 @@ export function SettingsDialog() {
             aria-labelledby={`xl-settings-tab-${section}`}
             className="xl-settings__content"
           >
-            {current.render({ draft, update })}
+            {current.render({ draft, update, updateSettings })}
           </div>
         </div>
 
@@ -234,7 +251,7 @@ export function SettingsDialog() {
             应用
           </Button>
         </footer>
-      </div>
+      </motion.div>
     </div>
   );
 }

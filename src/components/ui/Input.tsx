@@ -1,5 +1,6 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../../utils/cn";
+import { Icon } from "./Icon";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   icon?: string;
@@ -21,7 +22,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         className,
       )}
     >
-      {icon && <i className={cn("codicon", `codicon-${icon}`)} aria-hidden />}
+      {icon && <Icon name={icon} />}
       <input ref={ref} {...rest} aria-invalid={invalid || undefined} />
       {suffix && <span className="xl-input__suffix">{suffix}</span>}
     </div>

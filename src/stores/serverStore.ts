@@ -7,9 +7,10 @@ import type {
   ServerRuntime,
 } from "../types/server";
 import { SERVER_COLORS } from "../types/server";
-import { api } from "../utils/api";
+import { api } from "../services/api";
 import { hasErrors, validateServerDraft } from "../utils/validate";
 import { toast } from "./toastStore";
+import { userFacingMessage } from "../utils/userMessage";
 import { useUiStore } from "./uiStore";
 
 export const emptyDraft = (): ServerDraft => ({
@@ -21,10 +22,19 @@ export const emptyDraft = (): ServerDraft => ({
   authType: "password",
   password: "",
   privateKeyPath: "",
+  privateKeyContent: "",
+  privateKeyFileName: "",
   passphrase: "",
+  hasStoredPassword: false,
+  hasStoredKey: false,
   group: "未分组",
   color: SERVER_COLORS[3],
   note: "",
+  connectTimeout: "15",
+  keepaliveInterval: "10",
+  startupCommand: "",
+  compression: true,
+  strictHostKeyCheck: false,
 });
 
 const toDraft = (server: ServerProfile): ServerDraft => ({
@@ -36,10 +46,20 @@ const toDraft = (server: ServerProfile): ServerDraft => ({
   authType: server.authType,
   password: server.password ?? "",
   privateKeyPath: server.privateKeyPath ?? "",
+  /* 私钥内容只在本次填写里有效：后端从不回传，编辑时靠 privateKeyPath 回显 */
+  privateKeyContent: "",
+  privateKeyFileName: "",
   passphrase: server.passphrase ?? "",
+  hasStoredPassword: server.hasPassword ?? Boolean(server.password),
+  hasStoredKey: server.hasPrivateKey ?? false,
   group: server.group,
   color: server.color,
   note: server.note ?? "",
+  connectTimeout: String(server.connectTimeout ?? 15),
+  keepaliveInterval: String(server.keepaliveInterval ?? 10),
+  startupCommand: server.startupCommand ?? "",
+  compression: server.compression ?? true,
+  strictHostKeyCheck: server.strictHostKeyCheck ?? false,
 });
 
 interface ServerState {
@@ -56,7 +76,7 @@ interface ServerState {
   testing: boolean;
   probe: ConnectionProbe | null;
 
-  load: () => Promise<void>;
+  load: (options?: { silent?: boolean }) => Promise<boolean>;
   setSearch: (search: string) => void;
   select: (id: string | null) => void;
   toggleGroup: (group: string) => void;
@@ -85,16 +105,34 @@ export const useServerStore = create<ServerState>((set, get) => ({
   testing: false,
   probe: null,
 
-  load: async () => {
-    set({ loading: true, loadError: null });
+  load: async (options) => {
+    const silent = options?.silent === true;
+    if (!silent) set({ loading: true, loadError: null });
     try {
       const servers = await api.listServers();
-      set({ servers, loading: false });
+      /* 数据未变化时不写回：周期热更新不能每轮都刷新服务器列表 */
+      const current = get();
+      const shouldSet =
+        !silent ||
+        current.loading ||
+        current.loadError !== null ||
+        JSON.stringify(current.servers) !== JSON.stringify(servers);
+      if (shouldSet) {
+        set({ servers, loading: false, loadError: null });
+      }
+      return true;
     } catch (error) {
-      set({
-        loading: false,
-        loadError: error instanceof Error ? error.message : "加载服务器失败",
-      });
+      const message = userFacingMessage(
+        error instanceof Error ? error.message : "",
+        "服务器列表加载失败，请检查服务状态后重试",
+      );
+      if (silent) {
+        /* 静默刷新失败保留已有列表；首次加载尚无数据时仍把失败原因展示出来 */
+        if (get().servers.length === 0) set({ loadError: message });
+        return false;
+      }
+      set({ loading: false, loadError: message });
+      return false;
     }
   },
 
@@ -123,14 +161,21 @@ export const useServerStore = create<ServerState>((set, get) => ({
     useUiStore.getState().openOverlay("server-form");
   },
 
-  cancelForm: () => set({ draftErrors: {}, probe: null }),
+  /* 关闭表单即丢弃草稿，避免上传/输入的私钥内容、密码与口令残留在内存中 */
+  cancelForm: () => set({ draft: emptyDraft(), draftErrors: {}, probe: null }),
 
   updateDraft: (patch) => {
-    const errors = { ...get().draftErrors };
-    (Object.keys(patch) as Array<keyof ServerDraft>).forEach((key) => {
-      delete errors[key];
+    const previous = get().draftErrors;
+    const draft = { ...get().draft, ...patch };
+    /* 影响校验结果的联动字段（上传私钥内容 / 切换认证方式等）变化后，
+     * 必须重新检查旧错误是否仍然成立，否则保存按钮会被残留错误一直禁用 */
+    const fresh = validateServerDraft(draft);
+    const errors: ServerDraftErrors = {};
+    (Object.keys(previous) as Array<keyof ServerDraft>).forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) return;
+      if (fresh[key]) errors[key] = previous[key];
     });
-    set({ draft: { ...get().draft, ...patch }, draftErrors: errors });
+    set({ draft, draftErrors: errors });
   },
 
   validate: () => {
@@ -154,11 +199,18 @@ export const useServerStore = create<ServerState>((set, get) => ({
       password: draft.authType === "password" ? draft.password : undefined,
       privateKeyPath:
         draft.authType === "privateKey" ? draft.privateKeyPath.trim() : undefined,
+      privateKeyContent:
+        draft.authType === "privateKey" ? draft.privateKeyContent : undefined,
       passphrase:
         draft.authType === "privateKey" ? draft.passphrase : undefined,
       group: draft.group,
       color: draft.color,
       note: draft.note.trim() || undefined,
+      connectTimeout: Number(draft.connectTimeout) || 15,
+      keepaliveInterval: Number(draft.keepaliveInterval) || 0,
+      startupCommand: draft.startupCommand.trim(),
+      compression: draft.compression,
+      strictHostKeyCheck: draft.strictHostKeyCheck,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -174,6 +226,9 @@ export const useServerStore = create<ServerState>((set, get) => ({
         saving: false,
         selection: saved.id,
         probe: null,
+        /* 保存成功后立即清空草稿里的私钥内容与密码明文 */
+        draft: emptyDraft(),
+        draftErrors: {},
       });
       useUiStore.getState().closeOverlay();
       toast.success(existing ? "连接已更新" : "连接已创建", `${saved.name} · ${saved.username}@${saved.host}`);
@@ -182,7 +237,10 @@ export const useServerStore = create<ServerState>((set, get) => ({
       set({ saving: false });
       toast.error(
         "保存失败",
-        error instanceof Error ? error.message : "请稍后重试",
+        userFacingMessage(
+          error instanceof Error ? error.message : "",
+          "请检查填写内容或稍后重试",
+        ),
       );
       return false;
     }
@@ -200,7 +258,7 @@ export const useServerStore = create<ServerState>((set, get) => ({
     } catch (error) {
       toast.error(
         "删除失败",
-        error instanceof Error ? error.message : "请稍后重试",
+        userFacingMessage(error instanceof Error ? error.message : "", "请稍后重试"),
       );
     }
   },
@@ -218,6 +276,11 @@ export const useServerStore = create<ServerState>((set, get) => ({
     }
 
     set({ testing: true, probe: null });
+    /*
+     * 测试连接必须把认证信息一起送过去。
+     * 以前这里只挑了 host/port/username，password 与私钥全部丢掉，
+     * 后端收到的是「没有凭据的探活」，于是密码和密钥两种方式都测不通。
+     */
     const probe = await api.testConnection({
       id: draft.id ?? "",
       name: draft.name,
@@ -225,8 +288,17 @@ export const useServerStore = create<ServerState>((set, get) => ({
       port: Number(draft.port),
       username: draft.username.trim(),
       authType: draft.authType,
+      password: draft.authType === "password" ? draft.password : undefined,
+      privateKeyPath: draft.authType === "privateKey" ? draft.privateKeyPath.trim() : undefined,
+      privateKeyContent: draft.authType === "privateKey" ? draft.privateKeyContent : undefined,
+      passphrase: draft.authType === "privateKey" ? draft.passphrase : undefined,
       group: draft.group,
       color: draft.color,
+      connectTimeout: Number(draft.connectTimeout) || 15,
+      keepaliveInterval: Number(draft.keepaliveInterval) || 0,
+      startupCommand: draft.startupCommand.trim(),
+      compression: draft.compression,
+      strictHostKeyCheck: draft.strictHostKeyCheck,
       createdAt: "",
       updatedAt: "",
     });
@@ -236,6 +308,3 @@ export const useServerStore = create<ServerState>((set, get) => ({
   setRuntime: (id, runtime) =>
     set({ runtimes: { ...get().runtimes, [id]: runtime } }),
 }));
-
-export const selectServerStatus = (id: string) => (state: ServerState) =>
-  state.runtimes[id]?.status ?? "idle";

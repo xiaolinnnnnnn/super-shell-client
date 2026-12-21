@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../../utils/cn";
+import { Icon } from "./Icon";
 import { Tooltip } from "./Tooltip";
 
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -43,10 +44,7 @@ export function IconButton({
           className,
         )}
       >
-        <i
-          className={cn("codicon", `codicon-${icon}`, spin && "is-spinning")}
-          aria-hidden
-        />
+        <Icon name={icon} spin={spin} />
       </button>
     </Tooltip>
   );

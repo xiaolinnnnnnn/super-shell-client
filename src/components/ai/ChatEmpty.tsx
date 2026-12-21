@@ -1,4 +1,5 @@
 import { useChatStore } from "../../stores/chatStore";
+import { BrandMark } from "../ui";
 
 const QUICK_PROMPTS = [
   "帮我看一下 Nginx 502 的排查顺序",
@@ -12,9 +13,7 @@ export function ChatEmpty() {
 
   return (
     <div className="xl-chat-empty">
-      <span className="xl-chat-empty__icon" aria-hidden>
-        <i className="codicon codicon-sparkle" />
-      </span>
+      <BrandMark size={56} className="xl-chat-empty__icon" />
       <p className="xl-chat-empty__title">描述现象，AI 给出可执行路径</p>
       <p className="xl-chat-empty__desc">
         AI 会先给结论与风险判断，再给出命令；执行前需要你审批。

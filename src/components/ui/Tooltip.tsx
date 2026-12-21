@@ -22,8 +22,33 @@ const SHOW_DELAY = 200;
 /** 距离锚点 / 指针的间距（10px）在 overlay.css 的 xl-tooltip--* 里用 transform 施加，
  * 保证“即时跟随指针”与“离锚点 8–12px”两个约束由同一处控制。 */
 const VIEWPORT_MARGIN = 8;
+/** 竖着放一个提示至少需要的高度（24px 框高 + 10px 间距，留余量） */
+const TIP_MIN_SPACE = 40;
 /** 上方没空间或左右边界不够时切换到的方向 */
 type Side = "above" | "below" | "right" | "left";
+
+/**
+ * 这一次 focus 是不是"用户按 Tab 走过来的"。
+ *
+ * <p>为什么要区分：`settings` 这类对话框关闭时会把焦点还给触发按钮
+ * （`SettingsDialog` 的 `triggerRef.current.focus()`），此时 `:focus-visible` 仍然成立，
+ * 于是"设置"的悬浮标签会莫名其妙弹出来——用户根本没想看提示。
+ * `:focus-visible` 只能区分"键盘 vs 鼠标"，区分不了"走过来的"和"被还回来的"，
+ * 所以这里额外记一个最近一次交互是不是 Tab。
+ */
+let keyboardTab = false;
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      keyboardTab = event.key === "Tab";
+    },
+    true,
+  );
+  window.addEventListener("pointerdown", () => {
+    keyboardTab = false;
+  }, true);
+}
 
 interface TipPosition {
   x: number;
@@ -46,6 +71,8 @@ export function Tooltip({
   const anchorRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
+  /** 键盘焦点弹出的提示会自己收起：焦点一直不动时它不能永久挂在那里 */
+  const focusHideRef = useRef<number | null>(null);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
   const [position, setPosition] = useState<TipPosition | null>(null);
 
@@ -89,26 +116,57 @@ export function Tooltip({
         setPosition({ x, y, side });
         return;
       }
-      // 键盘 focus：没有指针坐标，锚定元素中心
+      /*
+       * 键盘 focus：没有指针坐标，锚定元素中心。
+       *
+       * <p>这里必须按**真实可用空间**翻转方向，不能照搬 placement：
+       * 活动栏最底下的"设置"按钮下方只剩状态栏 22px，按 placement=bottom 摆在下面，
+       * 提示会整个落到窗口外——表现就是提示出现在左下角、还被切掉一半。
+       */
+      scheduleFocusHide();
       const cx = rect.left + rect.width / 2;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      const below = placement === "bottom"
+        ? spaceBelow >= TIP_MIN_SPACE || spaceAbove < TIP_MIN_SPACE
+        : spaceAbove < TIP_MIN_SPACE;
       setPosition({
         x: cx,
-        y: placement === "bottom" ? rect.bottom : rect.top,
-        side: placement === "bottom" ? "below" : "above",
+        y: below ? rect.bottom : rect.top,
+        side: below ? "below" : "above",
       });
     }, SHOW_DELAY);
   }, [label, placement, shortcut]);
 
+  const clearFocusHide = () => {
+    if (focusHideRef.current !== null) {
+      window.clearTimeout(focusHideRef.current);
+      focusHideRef.current = null;
+    }
+  };
+
+  /** 键盘提示的收尾计时（4s）：只作用于"按 Tab 弹出来"的那条，悬停提示由指针离开负责收起 */
+  const scheduleFocusHide = () => {
+    clearFocusHide();
+    focusHideRef.current = window.setTimeout(() => {
+      focusHideRef.current = null;
+      setPosition(null);
+    }, 4_000);
+  };
+
   const hide = () => {
     clearTimer();
+    clearFocusHide();
     setPosition(null);
   };
 
-  /* 渲染后实测尺寸再做视口钳制（“远程连接”靠左、“隐藏 AI 助手”靠右时都不会出界） */
+  /* 渲染后实测尺寸再做视口钳制：横向保证不出左右边界，纵向保证不被上/下边缘切掉
+   * （"远程连接"靠左、"隐藏 AI 助手"靠右、活动栏最底部的"设置"都踩过） */
   useLayoutEffect(() => {
     const el = tipRef.current;
     if (!el) return;
     el.style.marginLeft = "0px";
+    el.style.marginTop = "0px";
     const box = el.getBoundingClientRect();
     let dx = 0;
     if (box.left < VIEWPORT_MARGIN) dx = VIEWPORT_MARGIN - box.left;
@@ -116,9 +174,21 @@ export function Tooltip({
       dx = window.innerWidth - VIEWPORT_MARGIN - box.right;
     }
     if (dx !== 0) el.style.marginLeft = `${Math.round(dx)}px`;
+    let dy = 0;
+    if (box.top < VIEWPORT_MARGIN) dy = VIEWPORT_MARGIN - box.top;
+    else if (box.bottom > window.innerHeight - VIEWPORT_MARGIN) {
+      dy = window.innerHeight - VIEWPORT_MARGIN - box.bottom;
+    }
+    if (dy !== 0) el.style.marginTop = `${Math.round(dy)}px`;
   }, [position]);
 
-  useEffect(() => clearTimer, []);
+  useEffect(
+    () => () => {
+      clearTimer();
+      clearFocusHide();
+    },
+    [],
+  );
 
   /* 窗口尺寸/滚动变化后旧坐标就失效了，直接收起，避免提示“卡”在旧位置（1024 截图里就出现过） */
   useEffect(() => {
@@ -149,6 +219,13 @@ export function Tooltip({
         }}
         onPointerLeave={hide}
         onFocus={() => {
+          /*
+           * 只有"用户按 Tab 走过来"才弹标签。
+           *
+           * 点击按钮同样会 focus（正在操作它，不是想看提示）；
+           * 关掉对话框后焦点会被还给触发按钮，那时也不该弹。
+           */
+          if (!keyboardTab) return;
           pointerRef.current = null;
           show();
         }}

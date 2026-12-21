@@ -1,4 +1,4 @@
-/* XLSSH · 设置对话框（§9.12：420→720px，左导航 + 右内容） */
+/* superShell · 设置对话框（§9.12：420→720px，左导航 + 右内容） */
 
 .xl-settings-backdrop {
   align-items: flex-start;
@@ -12,11 +12,12 @@
   height: min(640px, calc(100vh - 96px));
   overflow: hidden;
   border: 1px solid var(--xl-border);
-  border-radius: var(--xl-radius-lg);
+  border-radius: var(--xl-radius-xl);
   outline: none;
-  background-color: var(--xl-bg-elevated);
-  box-shadow: var(--xl-shadow-md);
-  animation: xl-rise var(--xl-dur) var(--xl-ease);
+  background-color: var(--xl-material-dialog);
+  -webkit-backdrop-filter: var(--xl-blur);
+  backdrop-filter: var(--xl-blur);
+  box-shadow: var(--xl-shadow-popover);
 }
 
 /* ---------- 头部 ---------- */
@@ -39,15 +40,16 @@
   min-width: 0;
 }
 
+/* 排版层级：窗口标题 15 → 分区标题 15/600 → 行标签 14 → 描述 / 提示 12 */
 .xl-settings__title {
   color: var(--xl-fg-strong);
-  font-size: var(--xl-fs);
+  font-size: 15px;
   font-weight: 600;
 }
 
 .xl-settings__subtitle {
   color: var(--xl-fg-dim);
-  font-size: var(--xl-fs-xs);
+  font-size: var(--xl-fs-sm);
 }
 
 .xl-settings__header .xl-iconbtn {
@@ -70,14 +72,14 @@
   padding: 8px;
   overflow-y: auto;
   border-right: 1px solid var(--xl-border);
-  background-color: var(--xl-bg-sidebar);
+  background-color: var(--xl-bg-inactive-sel);
 }
 
 .xl-settings__nav-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
+  height: 34px;
   padding: 0 10px;
   border-radius: var(--xl-radius-sm);
   color: var(--xl-fg-muted);
@@ -88,7 +90,7 @@
     color var(--xl-dur-fast) var(--xl-ease);
 }
 
-.xl-settings__nav-item .codicon {
+.xl-settings__nav-item .xl-icon {
   flex: 0 0 auto;
   font-size: 15px;
 }
@@ -103,17 +105,17 @@
 }
 
 .xl-settings__nav-item.is-active {
-  background-color: var(--xl-bg-inactive-sel);
+  background-color: var(--xl-accent-soft);
   color: var(--xl-fg-strong);
   font-weight: 500;
 }
 
-.xl-settings__nav-item.is-active .codicon {
+.xl-settings__nav-item.is-active .xl-icon {
   color: var(--xl-accent);
 }
 
 .xl-settings__nav-item:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: -1px;
 }
 
@@ -137,14 +139,14 @@
 
 .xl-settings-section__title {
   color: var(--xl-fg-strong);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .xl-settings-section__desc {
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--xl-fg-dim);
-  font-size: var(--xl-fs-xs);
+  font-size: var(--xl-fs-sm);
   line-height: var(--xl-lh-ui);
 }
 
@@ -180,7 +182,7 @@
 
 .xl-settings-row__hint {
   color: var(--xl-fg-dim);
-  font-size: var(--xl-fs-xs);
+  font-size: var(--xl-fs-sm);
   line-height: var(--xl-lh-ui);
 }
 
@@ -198,8 +200,13 @@
 .xl-settings-hint {
   margin-top: 10px;
   color: var(--xl-fg-dim);
-  font-size: var(--xl-fs-xs);
+  font-size: var(--xl-fs-sm);
   line-height: var(--xl-lh-ui);
+}
+
+.xl-settings-general {
+  display: flex;
+  flex-direction: column;
 }
 
 .xl-settings-note {
@@ -212,11 +219,11 @@
   border-radius: var(--xl-radius-sm);
   background-color: var(--xl-bg-hover);
   color: var(--xl-fg-muted);
-  font-size: var(--xl-fs-xs);
+  font-size: var(--xl-fs-sm);
   line-height: var(--xl-lh-ui);
 }
 
-.xl-settings-note .codicon {
+.xl-settings-note .xl-icon {
   flex: 0 0 auto;
   margin-top: 1px;
   font-size: 14px;
@@ -245,20 +252,17 @@
     box-shadow var(--xl-dur-fast) var(--xl-ease);
 }
 
+/* 悬浮只提亮描边（强调色只留给 is-selected 状态） */
 .xl-settings-theme:hover {
-  border-color: var(--xl-fg-dim);
-}
-
-.xl-settings-theme:active {
-  background-color: var(--xl-bg-hover);
+  border-color: var(--xl-border-strong);
 }
 
 .xl-settings-theme:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: 1px;
 }
 
-.xl-settings-theme.is-checked {
+.xl-settings-theme.is-selected {
   border-color: var(--xl-accent);
   box-shadow: inset 0 0 0 1px var(--xl-accent);
 }
@@ -286,7 +290,7 @@
 .xl-settings-theme__rail-dot {
   width: 7px;
   height: 7px;
-  border-radius: 2px;
+  border-radius: var(--xl-radius-2xs);
   background-color: var(--xl-demo-fg-dim);
   opacity: 0.55;
 }
@@ -307,7 +311,7 @@
 
 .xl-settings-theme__line {
   height: 5px;
-  border-radius: 2px;
+  border-radius: var(--xl-radius-2xs);
   background-color: var(--xl-demo-fg);
   opacity: 0.28;
 }
@@ -329,6 +333,11 @@
   padding: 0 2px 2px;
 }
 
+.xl-settings-theme__hint {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
 .xl-settings-theme__label {
   display: flex;
   align-items: center;
@@ -337,18 +346,13 @@
   font-size: var(--xl-fs);
 }
 
-.xl-settings-theme.is-checked .xl-settings-theme__label {
+.xl-settings-theme.is-selected .xl-settings-theme__label {
   color: var(--xl-fg-strong);
 }
 
-.xl-settings-theme__label .codicon {
+.xl-settings-theme__label .xl-icon {
   font-size: 13px;
   color: var(--xl-accent);
-}
-
-.xl-settings-theme__hint {
-  color: var(--xl-fg-dim);
-  font-size: var(--xl-fs-xs);
 }
 
 /* ---------- 终端：字体预览 ---------- */
@@ -405,8 +409,9 @@
     background-color var(--xl-dur-fast) var(--xl-ease);
 }
 
+/* 悬浮只加深底色，不描边 */
 .xl-settings-mode:hover {
-  border-color: var(--xl-fg-dim);
+  background-color: var(--xl-bg-hover);
 }
 
 .xl-settings-mode:active {
@@ -414,7 +419,7 @@
 }
 
 .xl-settings-mode:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: 1px;
 }
 
@@ -437,9 +442,10 @@
 }
 
 .xl-settings-mode.is-checked .xl-settings-mode__radio {
+  /* 白环 + 底色间隙 + 白芯 = 经典单选点；间隙用底色，深色主题下正好是"暗隙" */
   border-color: var(--xl-accent);
   background-color: var(--xl-accent);
-  box-shadow: inset 0 0 0 2px var(--xl-bg-elevated);
+  box-shadow: inset 0 0 0 3px var(--xl-bg-elevated);
 }
 
 .xl-settings-mode.is-danger.is-checked {
@@ -475,7 +481,7 @@
 
 .xl-settings-mode__desc {
   color: var(--xl-fg-dim);
-  font-size: var(--xl-fs-xs);
+  font-size: var(--xl-fs-sm);
   line-height: var(--xl-lh-ui);
 }
 
@@ -497,7 +503,7 @@
 
 .xl-settings-rule {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) 84px 24px;
+  grid-template-columns: 104px minmax(0, 1fr) 84px 28px;
   align-items: center;
   gap: 6px;
 }
@@ -520,38 +526,51 @@
 
 /* ---------- 关于 ---------- */
 
-.xl-settings-about {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-.xl-settings-about__row {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--xl-border-soft);
-  font-size: var(--xl-fs-sm);
-}
-
-.xl-settings-about__row:last-child {
-  border-bottom: 0;
-}
-
-.xl-settings-about dt {
-  flex: 0 0 88px;
-  color: var(--xl-fg-dim);
-}
-
-.xl-settings-about dd {
+.xl-settings-about-card {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-settings-about-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   min-width: 0;
-  color: var(--xl-fg);
-  line-height: var(--xl-lh-ui);
+}
+
+.xl-settings-about-name {
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.xl-settings-about-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 1px 8px 1px 7px;
+  border: 1px solid var(--xl-border);
+  border-radius: 999px;
+  background-color: var(--xl-bg-input);
+  color: var(--xl-fg-muted);
+  font-family: var(--xl-font-mono);
+  font-size: var(--xl-fs-xs);
+  line-height: 1.6;
+}
+
+.xl-settings-about-version__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--xl-success);
 }
 
 /* ---------- 底部 ---------- */
@@ -605,5 +624,90 @@
 
   .xl-settings__hint {
     display: none;
+  }
+}
+/* ---------- 设置内的组合控件与终端配色选择 ---------- */
+
+.xl-settings-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.xl-settings-row__control .xl-input {
+  width: 180px;
+}
+
+/* 终端配色卡：独立类名，不再复用外观页的 .xl-settings-theme */
+.xl-settings-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+
+.xl-settings-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    border-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-settings-swatch:hover {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-settings-swatch.is-selected {
+  border-color: var(--xl-accent);
+  box-shadow: inset 0 0 0 1px var(--xl-accent);
+}
+
+.xl-settings-swatch:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 1px;
+}
+
+.xl-settings-swatch__preview {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 46px;
+  padding: 0 8px;
+  font-family: var(--xl-font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.xl-settings-swatch__blocks {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.xl-settings-swatch__blocks i {
+  width: 6px;
+  height: 12px;
+  border-radius: var(--xl-radius-2xs);
+}
+
+.xl-settings-swatch__name {
+  padding: 0 8px 6px;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-xs);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .xl-settings {
+    background-color: var(--xl-material-dialog-fallback);
   }
 }

@@ -1,24 +1,29 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { clamp } from "../utils/format";
+import { dualPersistStorage } from "../utils/dualCache";
+import {
+  DEFAULT_API_BASE_URL,
+  DEFAULT_SETTINGS,
+  normalizeSettings,
+  type AppSettings,
+} from "../types/settings";
+import { AUX_MIN_WIDTH, SIDEBAR_MIN_WIDTH } from "../utils/workbenchLayout";
 
 export type ThemeName = "dark-modern" | "light-modern";
-export type ActivityId = "servers" | "files" | "ai";
+export type ActivityId = "servers" | "commands" | "ai";
 /* 连接表单不再占据侧栏（“server-form” 视图已废弃），改为居中对话框 */
 export type OverlayKind = "none" | "command" | "settings" | "server-form";
 
-export const SIDEBAR_MIN = 180;
-export const SIDEBAR_MAX = 500;
-export const SIDEBAR_DEFAULT = 260;
-export const AUX_MIN = 340;
-export const AUX_MAX = 720;
-export const AUX_DEFAULT = 400;
-
-export interface AppSettings {
-  terminalFontSize: number;
-  terminalFontFamily: string;
-  autoReconnect: boolean;
-}
+/* 三区尺寸常量对齐 VS Code：
+ * - 侧栏 sidebarPart.ts `minimumWidth = 170`、`getInitialSize` 取 `Math.max(width, 300)`；
+ * - 辅助栏 auxiliaryBarPart.ts `minimumWidth = 170`、`preferredWidth = 300`；
+ * 最小宽度只保留一份定义（utils/workbenchLayout.ts），此处直接引用，
+ * 避免挤压算法与 store 校验各写一个字面量而漂移。
+ * 上限不再是固定值，而是“窗口宽 - 邻居最小尺寸”的动态值。 */
+export const SIDEBAR_MIN = SIDEBAR_MIN_WIDTH;
+export const SIDEBAR_DEFAULT = 300;
+export const AUX_MIN = AUX_MIN_WIDTH;
+export const AUX_DEFAULT = 300;
 
 export interface ConfirmRequest {
   title: string;
@@ -67,11 +72,7 @@ export const useUiStore = create<UiState>()(
       auxWidth: AUX_DEFAULT,
       overlay: "none",
       confirm: null,
-      settings: {
-        terminalFontSize: 13,
-        terminalFontFamily: "Cascadia Mono",
-        autoReconnect: true,
-      },
+      settings: DEFAULT_SETTINGS,
 
       setTheme: (theme) => set({ theme }),
       toggleTheme: () =>
@@ -84,12 +85,12 @@ export const useUiStore = create<UiState>()(
       toggleSidebar: () => set({ sidebarVisible: !get().sidebarVisible }),
       setSidebarVisible: (sidebarVisible) => set({ sidebarVisible }),
       setSidebarWidth: (width) =>
-        set({ sidebarWidth: clamp(width, SIDEBAR_MIN, SIDEBAR_MAX) }),
+        set({ sidebarWidth: Math.max(Math.round(width), SIDEBAR_MIN) }),
 
       toggleAux: () => set({ auxVisible: !get().auxVisible }),
       setAuxVisible: (auxVisible) => set({ auxVisible }),
       setAuxWidth: (width) =>
-        set({ auxWidth: clamp(width, AUX_MIN, AUX_MAX) }),
+        set({ auxWidth: Math.max(Math.round(width), AUX_MIN) }),
 
       openOverlay: (overlay) => set({ overlay }),
       closeOverlay: () => set({ overlay: "none" }),
@@ -102,11 +103,42 @@ export const useUiStore = create<UiState>()(
       },
 
       updateSettings: (patch) =>
-        set({ settings: { ...get().settings, ...patch } }),
+        set({
+          settings: normalizeSettings({ ...get().settings, ...patch }),
+        }),
     }),
     {
       name: "xl.ui.v1",
-      version: 1,
+      storage: dualPersistStorage as never,
+      /* v2：设置从"三个字段"扩展为完整领域模型；旧值在 migrate 里收敛，
+       * 不会因为新增字段缺失而把 localStorage 里的偏好丢掉。 */
+      version: 4,
+      migrate: (persisted, version) => {
+        const state = persisted as Partial<UiState> | undefined;
+        if (!state) return persisted as UiState;
+        if (version < 2) {
+          state.settings = normalizeSettings(state.settings);
+          if (state.activity === ("files" as ActivityId)) {
+            state.activity = "commands";
+          }
+        }
+        /* v3：默认数据源切到 Java 后端。老用户 localStorage 里留着的 "mock"
+         * 只在这次迁移里翻一次，之后仍然尊重用户在设置里的选择。 */
+        if (version < 3) {
+          state.settings = normalizeSettings({
+            ...state.settings,
+            apiMode: "http",
+          });
+        }
+        /* v4：服务端地址从本地 8091 切换到线上 term.xiaolin.help */
+        if (version < 4) {
+          state.settings = normalizeSettings({
+            ...state.settings,
+            apiBaseUrl: DEFAULT_API_BASE_URL,
+          });
+        }
+        return state as UiState;
+      },
       partialize: (state) => ({
         theme: state.theme,
         activity: state.activity,
@@ -118,12 +150,12 @@ export const useUiStore = create<UiState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
-        state.sidebarWidth = clamp(
-          state.sidebarWidth,
-          SIDEBAR_MIN,
-          SIDEBAR_MAX,
-        );
-        state.auxWidth = clamp(state.auxWidth, AUX_MIN, AUX_MAX);
+        state.sidebarWidth = Math.max(state.sidebarWidth, SIDEBAR_MIN);
+        state.auxWidth = Math.max(state.auxWidth, AUX_MIN);
+        state.settings = normalizeSettings(state.settings);
+        if (state.activity !== "servers" && state.activity !== "commands") {
+          state.activity = "ai";
+        }
       },
     },
   ),

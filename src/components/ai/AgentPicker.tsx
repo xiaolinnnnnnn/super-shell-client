@@ -11,11 +11,12 @@ export function AgentPicker() {
   return (
     <Select
       compact
+      fitContent
       size="sm"
       ariaLabel="选择智能体"
+      menuPlacement="top"
       value={agentId}
       loading={loading && agents.length === 0}
-      menuWidth={248}
       placeholder="智能体"
       options={agents.map((agent) => ({
         value: agent.id,

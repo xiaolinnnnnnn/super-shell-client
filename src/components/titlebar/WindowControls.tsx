@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
-import { cn } from "../../utils/cn";
 import { windowApi } from "../../utils/tauriWindow";
+import { flushDualCache } from "../../utils/dualCache";
 
+/**
+ * macOS 交通灯窗口控制（左上角红 / 黄 / 绿）。
+ *
+ * <p>圆点本身只负责视觉，语义文字走 aria-label / title；
+ * 拖拽、双击最大化仍由 TitleBar 的 onMouseDown 统一处理。
+ */
 export function WindowControls() {
   const [maximized, setMaximized] = useState(false);
 
@@ -23,36 +29,32 @@ export function WindowControls() {
     <div className="xl-window-controls">
       <button
         type="button"
-        className="xl-window-controls__btn"
+        className="xl-window-controls__btn xl-window-controls__btn--close"
+        aria-label="关闭"
+        title="关闭"
+        onClick={() => {
+          void flushDualCache().finally(() => windowApi?.close());
+        }}
+      >
+        <span className="xl-window-controls__dot" aria-hidden />
+      </button>
+      <button
+        type="button"
+        className="xl-window-controls__btn xl-window-controls__btn--min"
         aria-label="最小化"
         title="最小化"
         onClick={() => windowApi?.minimize()}
       >
-        <i className="codicon codicon-chrome-minimize" aria-hidden />
+        <span className="xl-window-controls__dot" aria-hidden />
       </button>
       <button
         type="button"
-        className="xl-window-controls__btn"
+        className="xl-window-controls__btn xl-window-controls__btn--max"
         aria-label={maximized ? "还原" : "最大化"}
         title={maximized ? "还原" : "最大化"}
         onClick={() => windowApi?.toggleMaximize()}
       >
-        <i
-          className={cn(
-            "codicon",
-            maximized ? "codicon-chrome-restore" : "codicon-chrome-maximize",
-          )}
-          aria-hidden
-        />
-      </button>
-      <button
-        type="button"
-        className="xl-window-controls__btn xl-window-controls__btn--close"
-        aria-label="关闭"
-        title="关闭"
-        onClick={() => windowApi?.close()}
-      >
-        <i className="codicon codicon-chrome-close" aria-hidden />
+        <span className="xl-window-controls__dot" aria-hidden />
       </button>
     </div>
   );

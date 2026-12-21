@@ -1,0 +1,77 @@
+/* superShell · AI 面板模型栏（模型选择 + 添加模型） */
+
+.xl-modelpicker__popup {
+  width: fit-content;
+  min-width: 228px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 4px;
+}
+
+.xl-modelpicker__option {
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.xl-modelpicker__option:focus-visible {
+  background-color: var(--xl-accent-soft);
+  color: var(--xl-fg-strong);
+  outline: none;
+  box-shadow: inset 0 0 0 var(--xl-focus-ring) var(--xl-focus-ring-color);
+}
+
+.xl-modelpicker__option .xl-select__text {
+  gap: 2px;
+}
+
+.xl-modelpicker__option .xl-select__option-desc {
+  display: block;
+  max-width: 240px;
+}
+
+.xl-modelpicker__divider {
+  height: 1px;
+  margin: 4px 6px;
+  background-color: var(--xl-border);
+}
+
+.xl-modelpicker__add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--xl-radius-sm);
+  background-color: transparent;
+  color: var(--xl-accent);
+  font-size: var(--xl-fs-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-modelpicker__add .xl-icon {
+  flex: 0 0 auto;
+  color: inherit;
+  font-size: 14px;
+}
+
+.xl-modelpicker__add:hover,
+.xl-modelpicker__add:focus-visible {
+  background-color: var(--xl-accent-soft);
+  color: var(--xl-accent-hover);
+  outline: none;
+}
+
+.xl-modelpicker__add:focus-visible {
+  box-shadow: inset 0 0 0 var(--xl-focus-ring) var(--xl-focus-ring-color);
+}
+
+.xl-modelpicker__add:active {
+  background-color: var(--xl-bg-active);
+}

@@ -1,170 +1,327 @@
 /* ============================================================================
- * XLSSH · 全局基座
+ * superShell · 全局基座
  * 颜色与尺寸全部来自 token；组件样式不得出现字面色值。
  * 色值来源：VS Code extensions/theme-defaults/themes/dark_modern.json | light_modern.json
  * ==========================================================================*/
 
 :root {
-  /* 尺寸节拍（VS Code 源值） */
-  --xl-titlebar-h: 35px;
-  --xl-activitybar-w: 48px;
-  --xl-statusbar-h: 22px;
-  --xl-tab-h: 35px;
+  /* 尺寸节拍（macOS 桌面密度） */
+  --xl-titlebar-h: 40px;
+  --xl-activitybar-w: 52px;
+  --xl-statusbar-h: 28px;
+  --xl-tab-h: 36px;
+  /* 终端标签栏与 AI 标签栏共用高度 */
+  --xl-tabbar-h: 36px;
   --xl-list-row-h: 44px;
   --xl-sash-w: 4px;
 
-  /* 字体 */
-  --xl-font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
-    "Microsoft YaHei", sans-serif;
-  --xl-font-mono: "Cascadia Mono", Consolas, "Courier New", "Microsoft YaHei",
-    monospace;
-  --xl-fs: 13px;
+  /* 字体：macOS 优先系统自带 SF Pro / 苹方；Windows 使用随应用打包的开源平替
+   * Inter（英文/数字）与 Noto Sans SC（中文，思源黑体），再回退微软雅黑。不打包 Apple 专有字体。 */
+  --xl-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Inter Variable", Inter, "PingFang SC", "Noto Sans SC Variable", "Noto Sans SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  /* 等宽栈同样不放比例字体（Inter），否则终端 / 代码块在 Windows 上会被拉散 */
+  --xl-font-mono: "SF Mono", ui-monospace, Menlo, Monaco, "Cascadia Mono", Consolas,
+    "Noto Sans SC Variable", "Noto Sans SC", "Microsoft YaHei", monospace;
+  --xl-fs: 14px;
   --xl-fs-sm: 12px;
   --xl-fs-xs: 11px;
-  /* 行高：UI 说明类统一 1.4，阅读型正文（AI 回复 / Markdown / 代码）统一 1.55，
-   * 避免各处出现 1.5 / 1.6 / 1.65 这类随手值 */
-  --xl-lh-ui: 1.4;
-  --xl-lh-read: 1.55;
+  --xl-lh-ui: 1.45;
+  --xl-lh-read: 1.6;
 
   /* 形状与动效 */
-  --xl-radius-sm: 4px;
-  --xl-radius-md: 6px;
-  --xl-radius-lg: 8px;
-  --xl-focus-ring: 2px;
-  --xl-dur: 160ms;
-  --xl-dur-fast: 120ms;
-  --xl-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --xl-radius-2xs: 2px;
+  --xl-radius-xs: 4px;
+  --xl-radius-sm: 8px;
+  --xl-radius-md: 12px;
+  --xl-radius-lg: 18px;
+  --xl-radius-xl: 24px;
+  --xl-radius-continuous: 18px;
+  /* 焦点环：1px 实色细线；表单外圈光晕 --xl-focus-glow 按主题定义（高斯模糊，向外渐淡） */
+  --xl-focus-ring: 1px;
+  --xl-opacity-disabled: 0.45;
+  --xl-dur: 250ms;
+  --xl-dur-fast: 150ms;
+  /* 标签短横线跨标签滑动的时长：比标准时长略从容（近距位移观感更稳） */
+  --xl-dur-tab: 280ms;
+  --xl-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 快起、长尾减速（Apple 式不回弹的缓动） */
+  --xl-ease-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* 层级：sash < dialog < command < dropdown < toast。
-   * dropdown 承载 Menu / Select 弹层 / Tooltip，必须高于 dialog 与 command，
-   * 否则设置对话框内的下拉会被对话框背景遮住（对齐 VS Code 菜单永远最顶的做法）。 */
+  /* 间距节拍：4px 基础网格 */
+  --xl-space-1: 4px;
+  --xl-space-2: 8px;
+  --xl-space-3: 12px;
+  --xl-space-4: 16px;
+  --xl-space-5: 20px;
+  --xl-space-6: 24px;
+  --xl-space-8: 32px;
+  --xl-space-10: 40px;
+  --xl-space-12: 48px;
+
+  /* 层级：sash < sticky < overlay < dialog < command < dropdown < drag < toast < tooltip */
   --xl-z-sash: 10;
+  --xl-z-sticky: 100;
+  --xl-z-overlay: 200;
   --xl-z-dialog: 300;
   --xl-z-command: 400;
   --xl-z-dropdown: 700;
+  --xl-z-drag: 750;
   --xl-z-toast: 800;
+  --xl-z-tooltip: 850;
+  --xl-z-reveal: 1000;
+
+  /* 材质（毛玻璃）统一配方，仅用于浮层 / 工具栏 / 侧边栏 */
+  --xl-blur: blur(20px) saturate(180%);
+
+  /* 交通灯与控件小阴影（与主题无关） */
+  --xl-traffic-close: #ff5f57;
+  --xl-traffic-min: #febc2e;
+  --xl-traffic-max: #28c840;
+  --xl-shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --xl-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 
-/* Dark Modern */
+/* Dark（macOS 深色） */
 :root[data-theme="dark-modern"] {
   color-scheme: dark;
 
-  --xl-backdrop: rgba(0, 0, 0, 0.52);
+  --xl-backdrop: rgba(0, 0, 0, 0.5);
   --xl-fg-on-accent: #ffffff;
+  --xl-solid-fg: #f5f5f7;
+  --xl-danger-fg: #ffffff;
+  --xl-indicator: #0a84ff;
+  --xl-read-fg: #f5f5f7;
 
-  --xl-bg-titlebar: #181818;
-  --xl-bg-activitybar: #181818;
-  --xl-bg-sidebar: #181818;
-  --xl-bg-editor: #1f1f1f;
-  --xl-bg-statusbar: #181818;
-  --xl-bg-input: #313131;
-  --xl-bg-elevated: #1f1f1f;
-  --xl-bg-hover: #2a2d2e;
-  /* AI 输入区：比面板略灰一档的微色差（不再靠边框/卡片区分） */
-  --xl-bg-composer: #232323;
-  --xl-bg-active: #04395e;
-  --xl-bg-inactive-sel: #37373d;
-  --xl-bg-warning-soft: #4a3a10;
-  --xl-bg-error-soft: #4b1818;
+  /* 白字对比度：底 #0a6fd6 = 4.93:1、hover #0b74dd = 4.61:1、active #0860bb = 6.17:1 */
+  --xl-btn-primary-bg: #0a6fd6;
+  --xl-btn-primary-bg-hover: #0b74dd;
+  --xl-btn-primary-bg-active: #0860bb;
+  /* 破坏性按钮统一用深红填充（白字 5.38:1）；亮红 --xl-error 只留给文字 / 图标 */
+  --xl-btn-danger-bg: #d70015;
+  --xl-btn-danger-bg-hover: #bf0013;
+  --xl-btn-danger-bg-active: #a80010;
 
-  --xl-border: #2b2b2b;
-  --xl-border-soft: #313131;
+  --xl-bg-titlebar: rgba(28, 28, 30, 0.86);
+  --xl-bg-activitybar: #1c1c1e;
+  --xl-bg-sidebar: #1c1c1e;
+  --xl-bg-editor: #131315;
+  --xl-bg-statusbar: rgba(28, 28, 30, 0.82);
+  --xl-bg-input: #2c2c2e;
+  --xl-bg-elevated: #2c2c2e;
+  --xl-bg-hover: rgba(255, 255, 255, 0.06);
+  --xl-bg-composer: #1f1f21;
+  --xl-bg-active: rgba(255, 255, 255, 0.1);
+  --xl-bg-inactive-sel: rgba(255, 255, 255, 0.05);
+  --xl-bg-success-soft: rgba(48, 209, 88, 0.16);
+  --xl-bg-warning-soft: #3d2f10;
+  --xl-bg-error-soft: #3b1719;
 
-  --xl-fg: #cccccc;
+  --xl-border: rgba(255, 255, 255, 0.09);
+  --xl-border-soft: rgba(255, 255, 255, 0.06);
+  --xl-border-strong: rgba(255, 255, 255, 0.16);
+
+  /* muted 与 dim 拉开一档：dim 仍保证在 #2c2c2e 上 ≥ 4.5:1 */
+  --xl-fg: #f5f5f7;
   --xl-fg-strong: #ffffff;
-  --xl-fg-muted: #9d9d9d;
-  --xl-fg-dim: #868686;
+  --xl-fg-muted: #aeaeb2;
+  --xl-fg-dim: #98989d;
 
-  --xl-accent: #0078d4;
-  --xl-accent-hover: #026ec1;
-  --xl-accent-soft: rgba(0, 120, 212, 0.18);
-  --xl-link: #4daafc;
-  --xl-success: #2ea043;
-  --xl-warning: #cca700;
-  --xl-error: #f85149;
+  --xl-accent: #0a84ff;
+  --xl-accent-hover: #409cff;
+  --xl-accent-soft: rgba(10, 132, 255, 0.16);
+  --xl-link: #409cff;
+  --xl-highlight: #409cff;
+  --xl-success: #30d158;
+  --xl-warning: #ff9f0a;
+  --xl-error: #ff453a;
 
-  --xl-tab-active-bg: #1f1f1f;
-  --xl-tab-inactive-bg: #181818;
-  --xl-tab-active-border-top: #0078d4;
+  --xl-tabbar-bg: #252528;
+  --xl-tab-active-bg: #303034;
+  --xl-tab-inactive-bg: #1a1a1c;
+  --xl-tab-hover-bg: #202023;
+  --xl-tab-active-fg: #f5f5f7;
+  --xl-tab-inactive-fg: #98989d;
+  --xl-tab-unfocused-active-fg: rgba(245, 245, 247, 0.55);
+  --xl-tab-unfocused-inactive-fg: rgba(152, 152, 157, 0.5);
+  --xl-tab-active-border-top: #0a84ff;
+  --xl-tab-unfocused-active-border-top: rgba(255, 255, 255, 0.14);
+  --xl-tab-bar-border: rgba(255, 255, 255, 0.07);
 
-  --xl-scrollbar-thumb: rgba(121, 121, 121, 0.4);
-  --xl-scrollbar-thumb-hover: rgba(140, 140, 140, 0.7);
-  --xl-selection: rgba(38, 79, 120, 0.75);
+  --xl-bg-menu: rgba(40, 40, 43, 0.86);
+  --xl-bg-quickinput: rgba(40, 40, 43, 0.92);
+  --xl-border-widget: rgba(255, 255, 255, 0.1);
+  --xl-border-menu: rgba(255, 255, 255, 0.1);
+  --xl-border-dropdown: rgba(255, 255, 255, 0.14);
 
-  --xl-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.36), 0 8px 24px rgba(0, 0, 0, 0.28);
-  --xl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --xl-titlebar-fg: #f5f5f7;
+  --xl-activitybar-fg: #f5f5f7;
+  --xl-sidebar-fg: #f5f5f7;
+  --xl-statusbar-fg: #d1d1d6;
+  --xl-statusbar-hover-bg: rgba(255, 255, 255, 0.1);
+  --xl-statusbar-hover-fg: #ffffff;
+  --xl-statusbar-active-bg: rgba(255, 255, 255, 0.14);
+  --xl-command-center-fg: #f5f5f7;
+  --xl-command-center-bg: rgba(255, 255, 255, 0.07);
+  --xl-command-center-border: rgba(255, 255, 255, 0.1);
+  --xl-command-center-hover-bg: rgba(255, 255, 255, 0.1);
+  --xl-command-center-hover-border: rgba(255, 255, 255, 0.16);
+  --xl-window-control-hover-bg: rgba(255, 255, 255, 0.12);
+  --xl-window-close-hover-bg: #ff3b30;
 
-  --xl-window-close-hover: #e81123;
+  --xl-scrollbar-thumb: rgba(255, 255, 255, 0.24);
+  --xl-scrollbar-thumb-hover: rgba(255, 255, 255, 0.4);
+  --xl-selection: rgba(10, 132, 255, 0.32);
+
+  --xl-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --xl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.06) inset;
+  --xl-shadow-popover: 0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 2px 8px rgba(0, 0, 0, 0.5), 0 20px 48px rgba(0, 0, 0, 0.6);
+
+  --xl-material-bar: rgba(28, 28, 30, 0.76);
+  --xl-material-fallback: #1c1c1e;
+  --xl-material-popup: rgba(38, 38, 42, 0.72);
+  --xl-material-popup-fallback: #262629;
+  --xl-material-dialog: rgba(30, 30, 33, 0.86);
+  --xl-material-dialog-fallback: #1e1e21;
+  /* 焦点实线：比主色蓝略淡（降低存在感，不发亮），光晕仍用原强调色 */
+  --xl-focus-ring-color: rgba(10, 132, 255, 0.8);
+  /* 表单焦点光晕：两层高斯模糊投影，边缘最亮、向外逐渐消散（不是等宽硬环） */
+  --xl-focus-glow:
+    0 0 2px 0 rgba(10, 132, 255, 0.5),
+    0 0 6px 0 rgba(10, 132, 255, 0.35);
+
+  --xl-shimmer-hi: #ffffff;
+  --xl-drop-bg: rgba(10, 132, 255, 0.22);
 }
 
-/* Light Modern */
+/* Light（macOS 浅色） */
 :root[data-theme="light-modern"] {
   color-scheme: light;
 
-  --xl-backdrop: rgba(0, 0, 0, 0.26);
+  --xl-backdrop: rgba(0, 0, 0, 0.24);
   --xl-fg-on-accent: #ffffff;
+  --xl-solid-fg: #ffffff;
+  --xl-danger-fg: #ffffff;
+  --xl-indicator: #0071e3;
+  --xl-read-fg: #1d1d1f;
 
-  --xl-bg-titlebar: #f8f8f8;
-  --xl-bg-activitybar: #f8f8f8;
-  --xl-bg-sidebar: #f8f8f8;
+  /* 白字对比度：底 #0071e3 = 4.70:1、hover #0068d1 = 5.38:1、active #005fbe = 6.21:1 */
+  --xl-btn-primary-bg: #0071e3;
+  --xl-btn-primary-bg-hover: #0068d1;
+  --xl-btn-primary-bg-active: #005fbe;
+  --xl-btn-danger-bg: #d70015;
+  --xl-btn-danger-bg-hover: #bf0013;
+  --xl-btn-danger-bg-active: #a80010;
+
+  --xl-bg-titlebar: rgba(246, 246, 247, 0.86);
+  --xl-bg-activitybar: #f2f2f4;
+  --xl-bg-sidebar: #f2f2f4;
   --xl-bg-editor: #ffffff;
-  --xl-bg-statusbar: #f8f8f8;
+  --xl-bg-statusbar: rgba(246, 246, 247, 0.82);
   --xl-bg-input: #ffffff;
   --xl-bg-elevated: #ffffff;
-  --xl-bg-hover: #f2f2f2;
-  --xl-bg-composer: #f0f0f0;
-  --xl-bg-active: #e8e8e8;
-  --xl-bg-inactive-sel: #f2f2f2;
-  --xl-bg-warning-soft: #fff4d1;
+  --xl-bg-hover: rgba(0, 0, 0, 0.045);
+  --xl-bg-composer: #f5f5f7;
+  --xl-bg-active: rgba(0, 0, 0, 0.08);
+  --xl-bg-inactive-sel: rgba(0, 0, 0, 0.05);
+  --xl-bg-success-soft: rgba(31, 122, 53, 0.12);
+  --xl-bg-warning-soft: #fff4e0;
   --xl-bg-error-soft: #ffe9e9;
 
-  --xl-border: #e5e5e5;
-  --xl-border-soft: #cecece;
+  --xl-border: rgba(60, 60, 67, 0.16);
+  --xl-border-soft: rgba(60, 60, 67, 0.1);
+  --xl-border-strong: rgba(60, 60, 67, 0.28);
 
-  --xl-fg: #3b3b3b;
-  --xl-fg-strong: #1f1f1f;
-  --xl-fg-muted: #616161;
-  --xl-fg-dim: #8b8b8b;
+  /* muted 与 dim 都保证在 #f2f2f4 上 ≥ 4.5:1，层级仍差一档 */
+  --xl-fg: #1d1d1f;
+  --xl-fg-strong: #000000;
+  --xl-fg-muted: #55555a;
+  --xl-fg-dim: #6e6e73;
 
-  --xl-accent: #005fb8;
-  --xl-accent-hover: #0258a8;
-  --xl-accent-soft: rgba(0, 95, 184, 0.12);
-  --xl-link: #005fb8;
-  --xl-success: #2ea043;
-  --xl-warning: #bf8803;
-  --xl-error: #c72e0f;
+  --xl-accent: #0071e3;
+  --xl-accent-hover: #0077ed;
+  --xl-accent-soft: rgba(0, 113, 227, 0.1);
+  --xl-link: #0071e3;
+  --xl-highlight: #0071e3;
+  --xl-success: #1f7a35;
+  --xl-warning: #b25000;
+  --xl-error: #d70015;
 
+  --xl-tabbar-bg: #ececef;
   --xl-tab-active-bg: #ffffff;
-  --xl-tab-inactive-bg: #f8f8f8;
-  --xl-tab-active-border-top: #005fb8;
+  --xl-tab-inactive-bg: #f2f2f4;
+  --xl-tab-hover-bg: rgba(0, 0, 0, 0.04);
+  --xl-tab-active-fg: #1d1d1f;
+  --xl-tab-inactive-fg: #5c5c61;
+  --xl-tab-unfocused-active-fg: rgba(29, 29, 31, 0.55);
+  --xl-tab-unfocused-inactive-fg: rgba(110, 110, 115, 0.5);
+  --xl-tab-active-border-top: #0071e3;
+  --xl-tab-unfocused-active-border-top: rgba(0, 0, 0, 0.12);
+  --xl-tab-bar-border: rgba(60, 60, 67, 0.14);
 
-  --xl-scrollbar-thumb: rgba(121, 121, 121, 0.35);
-  --xl-scrollbar-thumb-hover: rgba(100, 100, 100, 0.6);
-  --xl-selection: rgba(173, 214, 255, 0.75);
+  --xl-bg-menu: rgba(255, 255, 255, 0.86);
+  --xl-bg-quickinput: rgba(255, 255, 255, 0.92);
+  --xl-border-widget: rgba(60, 60, 67, 0.12);
+  --xl-border-menu: rgba(60, 60, 67, 0.12);
+  --xl-border-dropdown: rgba(60, 60, 67, 0.18);
 
-  --xl-shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.12);
-  --xl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --xl-titlebar-fg: #1d1d1f;
+  --xl-activitybar-fg: #1d1d1f;
+  --xl-sidebar-fg: #1d1d1f;
+  --xl-statusbar-fg: #3a3a3c;
+  --xl-statusbar-hover-bg: rgba(0, 0, 0, 0.06);
+  --xl-statusbar-hover-fg: #000000;
+  --xl-statusbar-active-bg: rgba(0, 0, 0, 0.1);
+  --xl-command-center-fg: #1d1d1f;
+  --xl-command-center-bg: rgba(0, 0, 0, 0.05);
+  --xl-command-center-border: rgba(0, 0, 0, 0.08);
+  --xl-command-center-hover-bg: rgba(0, 0, 0, 0.07);
+  --xl-command-center-hover-border: rgba(0, 0, 0, 0.12);
+  --xl-window-control-hover-bg: rgba(0, 0, 0, 0.08);
+  --xl-window-close-hover-bg: #ff3b30;
 
-  --xl-window-close-hover: #e81123;
+  --xl-scrollbar-thumb: rgba(0, 0, 0, 0.22);
+  --xl-scrollbar-thumb-hover: rgba(0, 0, 0, 0.36);
+  --xl-selection: rgba(0, 113, 227, 0.2);
+
+  --xl-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.14);
+  --xl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --xl-shadow-popover: 0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 2px 6px rgba(0, 0, 0, 0.06), 0 16px 40px rgba(0, 0, 0, 0.16);
+
+  --xl-material-bar: rgba(246, 246, 247, 0.78);
+  --xl-material-fallback: #f2f2f4;
+  --xl-material-popup: rgba(255, 255, 255, 0.72);
+  --xl-material-popup-fallback: #ffffff;
+  --xl-material-dialog: rgba(250, 250, 252, 0.88);
+  --xl-material-dialog-fallback: #fafafc;
+  --xl-focus-ring-color: rgba(0, 113, 227, 0.72);
+  --xl-focus-glow:
+    0 0 2px 0 rgba(0, 113, 227, 0.42),
+    0 0 6px 0 rgba(0, 113, 227, 0.26);
+
+  --xl-shimmer-hi: #1d1d1f;
+  --xl-drop-bg: rgba(0, 113, 227, 0.14);
 }
 
 /* 主题预览色板：与当前 data-theme 解耦，设置面板内两套主题并排展示 */
 [data-demo-theme="dark-modern"] {
-  --xl-demo-bg: #1f1f1f;
-  --xl-demo-panel: #181818;
-  --xl-demo-fg: #cccccc;
-  --xl-demo-fg-dim: #868686;
-  --xl-demo-accent: #0078d4;
-  --xl-demo-border: #2b2b2b;
+  --xl-demo-bg: #131315;
+  --xl-demo-panel: #1c1c1e;
+  --xl-demo-fg: #f5f5f7;
+  --xl-demo-fg-dim: #98989d;
+  --xl-demo-accent: #0a84ff;
+  --xl-demo-border: rgba(255, 255, 255, 0.12);
 }
 
 [data-demo-theme="light-modern"] {
   --xl-demo-bg: #ffffff;
-  --xl-demo-panel: #f8f8f8;
-  --xl-demo-fg: #3b3b3b;
-  --xl-demo-fg-dim: #8b8b8b;
-  --xl-demo-accent: #005fb8;
-  --xl-demo-border: #e5e5e5;
+  --xl-demo-panel: #f2f2f4;
+  --xl-demo-fg: #1d1d1f;
+  --xl-demo-fg-dim: #6e6e73;
+  --xl-demo-accent: #0071e3;
+  --xl-demo-border: rgba(60, 60, 67, 0.16);
 }
 
 /* ---------- Reset ---------- */
@@ -188,12 +345,27 @@ body {
   color: var(--xl-fg);
   font-family: var(--xl-font-ui);
   font-size: var(--xl-fs);
-  line-height: 1.4;
+  line-height: var(--xl-lh-ui);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   cursor: default;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* 图标：lucide SVG，尺寸跟随宿主 font-size（1em），保持老的 font-size 控制方式 */
+.xl-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.xl-icon.is-spinning {
+  animation: xl-spin 900ms linear infinite;
 }
 
 button,
@@ -203,6 +375,12 @@ select {
   font: inherit;
   color: inherit;
   letter-spacing: inherit;
+}
+
+/* 光标也属于设计系统：默认的插入符是浏览器给的 #000，落在 #313131 的输入框里几乎看不见 */
+input,
+textarea {
+  caret-color: var(--xl-fg-strong);
 }
 
 button {
@@ -244,8 +422,8 @@ a:hover {
 }
 
 :focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
-  outline-offset: -1px;
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -274,7 +452,7 @@ a:hover {
 ::-webkit-scrollbar-thumb {
   min-height: 32px;
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--xl-radius-sm);
   background-clip: padding-box;
   background-color: var(--xl-scrollbar-thumb);
 }
@@ -319,12 +497,12 @@ a:hover {
 
 /* 拖动分隔条时锁定全局光标与选择 */
 body.xl-is-resizing {
-  cursor: col-resize;
+  cursor: ew-resize;
   user-select: none;
 }
 
 body.xl-is-resizing * {
-  cursor: col-resize !important;
+  cursor: ew-resize !important;
 }
 
 /* ---------- 动效 ---------- */
@@ -383,6 +561,29 @@ body.xl-is-resizing * {
   }
 }
 
+/* ---------- 材质（毛玻璃） ----------
+ * 仅用于浮层 / 工具栏 / 侧边栏；不支持 backdrop-filter 时退回不透明底，
+ * 保证文字对比与层级不丢。 */
+.xl-glass {
+  background-color: var(--xl-material-popup);
+  -webkit-backdrop-filter: var(--xl-blur);
+  backdrop-filter: var(--xl-blur);
+}
+
+.xl-glass--dialog {
+  background-color: var(--xl-material-dialog);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .xl-glass {
+    background-color: var(--xl-material-popup-fallback);
+  }
+
+  .xl-glass--dialog {
+    background-color: var(--xl-material-dialog-fallback);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   *,
@@ -392,4 +593,205 @@ body.xl-is-resizing * {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- 系统无障碍偏好 ----------
+ * 尊重系统设置（macOS 辅助功能 / Windows 轻松使用）：
+ * 降低透明度 → 材质退化为不透明底并关闭模糊；
+ * 增强对比度 → 提边框/次要文字对比，焦点环加粗；
+ * 强制颜色（高对比主题）→ 用系统色描边，保证控件、选中态与焦点可辨。 */
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="dark-modern"],
+  :root[data-theme="light-modern"] {
+    --xl-material-bar: var(--xl-material-fallback);
+    --xl-material-popup: var(--xl-material-popup-fallback);
+    --xl-material-dialog: var(--xl-material-dialog-fallback);
+    --xl-bg-titlebar: var(--xl-material-fallback);
+    --xl-bg-statusbar: var(--xl-material-fallback);
+    --xl-bg-menu: var(--xl-material-popup-fallback);
+    --xl-bg-quickinput: var(--xl-material-popup-fallback);
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    /* 高对比下放弃淡晕：细环加粗到 2px，表单外圈改为 1px 实色（合计 2px 实环） */
+    --xl-focus-ring: 2px;
+  }
+
+  :root[data-theme="dark-modern"] {
+    --xl-border: rgba(255, 255, 255, 0.3);
+    --xl-border-soft: rgba(255, 255, 255, 0.22);
+    --xl-border-strong: rgba(255, 255, 255, 0.5);
+    --xl-border-widget: rgba(255, 255, 255, 0.32);
+    --xl-border-menu: rgba(255, 255, 255, 0.32);
+    --xl-border-dropdown: rgba(255, 255, 255, 0.42);
+    --xl-fg-muted: #d1d1d6;
+    --xl-fg-dim: #c7c7cc;
+    --xl-focus-ring-color: #409cff;
+    --xl-focus-glow: 0 0 0 1px #409cff;
+    --xl-material-bar: var(--xl-material-fallback);
+    --xl-material-popup: var(--xl-material-popup-fallback);
+    --xl-material-dialog: var(--xl-material-dialog-fallback);
+    --xl-bg-titlebar: var(--xl-material-fallback);
+    --xl-bg-statusbar: var(--xl-material-fallback);
+    --xl-bg-menu: var(--xl-material-popup-fallback);
+    --xl-bg-quickinput: var(--xl-material-popup-fallback);
+  }
+
+  :root[data-theme="light-modern"] {
+    --xl-border: rgba(60, 60, 67, 0.42);
+    --xl-border-soft: rgba(60, 60, 67, 0.3);
+    --xl-border-strong: rgba(60, 60, 67, 0.62);
+    --xl-border-widget: rgba(60, 60, 67, 0.34);
+    --xl-border-menu: rgba(60, 60, 67, 0.34);
+    --xl-border-dropdown: rgba(60, 60, 67, 0.5);
+    --xl-fg-muted: #3a3a3c;
+    --xl-fg-dim: #48484a;
+    --xl-focus-ring-color: #0071e3;
+    --xl-focus-glow: 0 0 0 1px #0071e3;
+    --xl-material-bar: var(--xl-material-fallback);
+    --xl-material-popup: var(--xl-material-popup-fallback);
+    --xl-material-dialog: var(--xl-material-dialog-fallback);
+    --xl-bg-titlebar: var(--xl-material-fallback);
+    --xl-bg-statusbar: var(--xl-material-fallback);
+    --xl-bg-menu: var(--xl-material-popup-fallback);
+    --xl-bg-quickinput: var(--xl-material-popup-fallback);
+  }
+
+  .xl-glass,
+  .xl-menu,
+  .xl-select__popup,
+  .xl-dialog,
+  .xl-palette,
+  .xl-fullaccess__checkbox,
+  .xl-toast,
+  .xl-settings,
+  .xl-history,
+  .xl-sheet,
+  .xl-popover,
+  .xl-exec,
+  .xl-exec-backdrop,
+  .xl-titlebar,
+  .xl-sidebar,
+  .xl-statusbar {
+    /* 组件样式表在 index.css 之后加载，这里必须 !important 才能压过 var(--xl-blur) */
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .xl-btn,
+  .xl-iconbtn,
+  .xl-input,
+  .xl-textarea,
+  .xl-select,
+  .xl-composer,
+  .xl-dialog,
+  .xl-menu,
+  .xl-select__popup,
+  .xl-palette,
+  .xl-toast,
+  .xl-settings,
+  .xl-history,
+  .xl-sheet,
+  .xl-popover,
+  .xl-tab,
+  .xl-ai__tab,
+  .xl-terminal-search,
+  .xl-terminal-search input {
+    border: 1px solid CanvasText;
+  }
+
+  .xl-btn--primary,
+  .xl-btn--danger {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .xl-switch.is-on {
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+
+  .xl-switch.is-on .xl-switch__thumb {
+    background-color: HighlightText;
+  }
+
+  .xl-segmented__pill {
+    border: 1px solid Highlight;
+    background-color: Highlight;
+  }
+
+  .xl-segmented__item.is-selected {
+    color: HighlightText;
+  }
+
+  .xl-btn:focus-visible,
+  .xl-iconbtn:focus-visible,
+  .xl-select:focus-visible,
+  .xl-input:focus-within,
+  .xl-textarea:focus-visible,
+  .xl-composer:has(.xl-composer__textarea:focus),
+  .xl-ai__tab:focus-visible,
+  .xl-tab:focus-visible,
+  .xl-palette__search:focus-within,
+  .xl-fullaccess__checkbox:focus-visible,
+  .xl-terminal-search input:focus-visible,
+  .xl-switch:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+/* ============================================================================
+ * 主题切换过场：左上角为圆心的圆形裁剪层
+ * ----------------------------------------------------------------------------
+ * JS 把当前界面克隆一份、套上目标主题的 CSS 变量，再以 clip-path 从左上角
+ * 扩到覆盖整个视口（320ms linear）。圆内是目标主题的完整界面（含终端文本快照），
+ * 圆外仍是原主题的真实界面；结束后同步切换真实主题并淡出克隆层。
+ * 克隆层不参与交互（inert + pointer-events:none）。
+ * ==========================================================================*/
+
+.xl-theme-reveal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--xl-z-reveal);
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  contain: layout paint style;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+}
+
+.xl-theme-reveal-layer .xl-theme-reveal-terminal {
+  box-sizing: border-box;
+  font-variant-ligatures: none;
+  tab-size: 8;
+}
+
+/* 切主题读色时冻结过渡：
+ * 带 transition 的元素在 data-theme 翻转瞬间返回的是渐变起点（旧色），
+ * 克隆层据此复制 hover 态就会错一档。读色期间 JS 会给 <html> 挂这个类，
+ * 使颜色瞬时生效，读完立刻摘掉（同一帧内完成，不会影响用户看到的画面）。 */
+html.xl-theme-freeze *,
+html.xl-theme-freeze *::before,
+html.xl-theme-freeze *::after {
+  transition: none !important;
+}
+
+/* 终端快照里的光标块：与 xterm 的块状光标同尺寸 */
+.xl-theme-reveal-layer .xl-theme-reveal-caret {
+  text-align: left;
+  overflow: hidden;
 }

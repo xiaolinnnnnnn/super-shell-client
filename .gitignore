@@ -1,5 +1,5 @@
 # ============================================================
-# XLSSH —— 上传 GitHub 用的忽略规则
+# superShell —— 上传 GitHub 用的忽略规则
 # 只提交源码、文档与验收截图；依赖、构建产物、上游源码、临时脚本一律不入库
 # ============================================================
 
@@ -68,3 +68,15 @@ desktop.ini
 *.key
 *.p12
 appsettings.local.json
+
+.workbuddy/
+.codebuddy/
+deploy.md
+pid
+%SystemDrive%/
+
+# ---------- 桌面端打包/运行产物（含数据库、.secret_key、登录态与私钥密文，绝不入库） ----------
+/release/
+/data/
+.secret_key
+*.mv.db

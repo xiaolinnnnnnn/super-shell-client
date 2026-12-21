@@ -1,4 +1,4 @@
-import type { Unsubscribe } from "../../types/api";
+import type { Unsubscribe } from "../../../types/api";
 import { MockShell, type ShellHostInfo } from "./mockShell";
 
 interface Session {

@@ -1,7 +1,6 @@
-import type { AgentInfo, ModelInfo } from "../../types/ai";
-import type { ApprovalRequest } from "../../types/approval";
-import type { ChatMessage, ChatSession } from "../../types/chat";
-import type { ServerProfile } from "../../types/server";
+import type { AgentInfo } from "../../../types/ai";
+import type { ChatMessage, ChatSession } from "../../../types/chat";
+import type { ServerProfile } from "../../../types/server";
 
 /** 固定时间基准，避免每次渲染相对时间漂移 */
 const BASE = new Date("2026-10-28T09:20:00+08:00").getTime();
@@ -28,6 +27,11 @@ const profile = (
   group,
   color,
   note,
+  connectTimeout: 15,
+  keepaliveInterval: 10,
+  startupCommand: "",
+  compression: true,
+  strictHostKeyCheck: false,
   password: authType === "password" ? "demo-password" : undefined,
   privateKeyPath:
     authType === "privateKey" ? "C:\\Users\\20235\\.ssh\\id_ed25519" : undefined,
@@ -87,7 +91,7 @@ export const SEED_SERVERS: ServerProfile[] = [
     "ops",
     "password",
     "生产",
-    "#0078d4",
+    "#9d9d9d",
     "Redis 集群节点",
   ),
   profile(
@@ -98,32 +102,13 @@ export const SEED_SERVERS: ServerProfile[] = [
     "platform",
     "privateKey",
     "未分组",
-    "#11a8cd",
+    "#616161",
     "超长名称用于验证截断",
   ),
 ];
 
 /** 这台在测试连接/连接时固定失败，用于验收错误态 */
 export const FAILING_SERVER_ID = "srv-prod-cache-02";
-
-export const MODELS: ModelInfo[] = [
-  {
-    id: "xl-1",
-    label: "XL-1",
-    provider: "XLSSH",
-    contextK: 128,
-    badge: "推荐",
-  },
-  { id: "deepseek-v3", label: "DeepSeek V3", provider: "DeepSeek", contextK: 64 },
-  { id: "gpt-4.1-mini", label: "GPT-4.1 mini", provider: "OpenAI", contextK: 128 },
-  {
-    id: "qwen2.5-coder",
-    label: "qwen2.5-coder:14b",
-    provider: "本地 Ollama",
-    contextK: 32,
-    badge: "本地",
-  },
-];
 
 export const AGENTS: AgentInfo[] = [
   {
@@ -331,15 +316,4 @@ export const SEED_MESSAGES: Record<string, ChatMessage[]> = {
   [S3]: s3Messages,
   [S4]: [],
   [S5]: s5Messages,
-};
-
-export const SEED_APPROVAL: ApprovalRequest = {
-  id: "apr-seed-1",
-  sessionId: S1,
-  serverId: "srv-prod-web-01",
-  command: "systemctl restart app-api",
-  cwd: "/opt/app",
-  reason: "上游 8080 端口无进程监听，需要重启应用服务恢复流量",
-  risk: "high",
-  createdAt: iso(2),
 };

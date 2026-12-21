@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "../ui/Icon";
+
 import type { ApprovalRequest } from "../../types/approval";
 import { useApprovalStore } from "../../stores/approvalStore";
 import { toast, useToastStore } from "../../stores/toastStore";
@@ -90,10 +92,7 @@ export function ApprovalCard({ request }: { request: ApprovalRequest }) {
       }}
     >
       <header className="xl-approval__header">
-        <i
-          className={cn("codicon", auto ? "codicon-zap" : "codicon-shield")}
-          aria-hidden
-        />
+        <Icon name={auto ? "zap" : "shield"} />
         <span className="xl-approval__title">
           {auto ? "即将自动执行" : "请求执行命令"}
         </span>
@@ -122,11 +121,10 @@ export function ApprovalCard({ request }: { request: ApprovalRequest }) {
           onClick={() => {
             void navigator.clipboard
               .writeText(request.command)
-              .then(() => toast.success("已复制命令"))
               .catch(() => toast.error("复制失败", "当前环境不允许访问剪贴板"));
           }}
         >
-          <i className="codicon codicon-copy" aria-hidden />
+          <Icon name="copy" aria-hidden />
         </button>
       </div>
 

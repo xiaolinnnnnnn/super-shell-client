@@ -1,0 +1,130 @@
+/* superShell · 开启「完全访问」前的风险确认弹窗 */
+
+/* 可能叠在设置对话框之上（同为 fixed，靠 DOM 顺序 + 这里显式抬高） */
+.xl-fullaccess-backdrop {
+  z-index: calc(var(--xl-z-dialog) + 10);
+  padding: 0 24px;
+}
+
+.xl-fullaccess {
+  width: min(420px, calc(100vw - 48px));
+  margin-top: 20vh;
+  outline: none;
+}
+
+.xl-fullaccess__header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 20px 0;
+}
+
+.xl-fullaccess__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-error-soft);
+  color: var(--xl-error);
+}
+
+.xl-fullaccess__badge .xl-icon {
+  font-size: 20px;
+}
+
+.xl-fullaccess__title {
+  margin: 0;
+  color: var(--xl-fg-strong);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.xl-fullaccess__body {
+  padding: 10px 20px 0;
+}
+
+.xl-fullaccess__desc {
+  margin: 0;
+  color: var(--xl-fg-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.xl-fullaccess__note {
+  margin: 8px 0 0;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.5;
+}
+
+/* 复选行：整行是 44px 高的点击热区，左右外扩 10px 让文字仍与正文左对齐 */
+.xl-fullaccess__ack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 16px -10px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--xl-fg);
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-fullaccess__ack:hover {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-fullaccess__ack:active {
+  background-color: var(--xl-bg-active);
+}
+
+.xl-fullaccess__checkbox {
+  flex: none;
+  display: inline-grid;
+  place-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid var(--xl-border-strong);
+  border-radius: 5px;
+  background-color: var(--xl-bg-input);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    border-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-fullaccess__checkbox:checked {
+  border-color: var(--xl-accent);
+  background-color: var(--xl-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 13px 13px;
+}
+
+.xl-fullaccess__checkbox:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.xl-fullaccess__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 20px 20px;
+}
+
+.xl-fullaccess__footer .xl-btn {
+  min-width: 84px;
+}

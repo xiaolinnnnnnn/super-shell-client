@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "../ui/Icon";
+
 import { cn } from "../../utils/cn";
 import { useChatStore } from "../../stores/chatStore";
 import { toast } from "../../stores/toastStore";
@@ -33,8 +35,6 @@ interface SpeechRecognitionLike {
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
-const PLACEHOLDER = "（语音转写占位：请接入后端 ASR）";
-
 function getRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === "undefined") return null;
   const scope = window as unknown as {
@@ -44,7 +44,7 @@ function getRecognitionCtor(): SpeechRecognitionCtor | null {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
 }
 
-/** 语音输入：浏览器支持时真实识别，WebView2 等环境降级为占位文本 */
+/** 语音输入：浏览器支持时真实识别，不支持时提示手动输入 */
 export function VoiceButton() {
   const setDraft = useChatStore((state) => state.setDraft);
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
@@ -59,11 +59,6 @@ export function VoiceButton() {
     [],
   );
 
-  const insert = (text: string) => {
-    const draft = useChatStore.getState().draft.trimEnd();
-    setDraft(draft ? `${draft} ${text}` : text);
-  };
-
   const stop = () => {
     recognitionRef.current?.stop();
     recognitionRef.current = null;
@@ -74,7 +69,7 @@ export function VoiceButton() {
     baseRef.current = useChatStore.getState().draft;
     const Ctor = getRecognitionCtor();
     if (!Ctor) {
-      setVoiceState("listening");
+      toast.info("当前版本暂不支持语音输入", "请手动输入内容");
       return;
     }
 
@@ -98,10 +93,8 @@ export function VoiceButton() {
       const denied =
         event.error === "not-allowed" || event.error === "service-not-allowed";
       toast.info(
-        denied ? "麦克风权限被拒绝" : "语音识别不可用",
-        denied
-          ? "请在系统设置中允许访问麦克风，或先手动输入"
-          : "可先手动输入，接入后端 ASR 后会启用",
+        denied ? "麦克风权限被拒绝" : "语音识别暂不可用",
+        denied ? "请在系统设置中允许访问麦克风，或手动输入" : "请手动输入内容，或稍后重试",
       );
       recognitionRef.current = null;
       setVoiceState("idle");
@@ -118,19 +111,13 @@ export function VoiceButton() {
     } catch {
       recognitionRef.current = null;
       setVoiceState("idle");
-      toast.info("无法启动语音识别", "当前环境不支持录音，可先手动输入");
+      toast.info("无法启动语音识别", "请手动输入内容");
     }
   };
 
   const toggle = () => {
     if (voiceState === "listening") {
-      if (recognitionRef.current) {
-        stop();
-        return;
-      }
-      insert(PLACEHOLDER);
-      setVoiceState("idle");
-      toast.info("已结束聆听", "当前环境不支持浏览器识别，已插入占位文本");
+      stop();
       return;
     }
     start();
@@ -163,7 +150,7 @@ export function VoiceButton() {
               <span />
             </span>
           ) : (
-            <i className="codicon codicon-mic" aria-hidden />
+            <Icon name="mic" aria-hidden />
           )}
         </button>
       </Tooltip>

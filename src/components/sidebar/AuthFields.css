@@ -1,0 +1,12 @@
+/* 认证字段：私钥路径输入框右侧的上传/清除按钮 */
+.xl-auth__suffix {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: -4px;
+}
+
+/* 隐藏的 file input：交互全部走右侧图标按钮 */
+.xl-auth__file {
+  display: none;
+}

@@ -1,0 +1,110 @@
+/* 设置 · 更新日志 */
+
+.xl-changelog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xl-changelog__current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-changelog__current-label {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-changelog__version {
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.xl-changelog__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xl-changelog__item {
+  padding: 10px 12px;
+  border: 1px solid var(--xl-border-soft);
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-changelog__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.xl-changelog__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--xl-radius-2xs);
+  font-size: var(--xl-fs-xs);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.xl-changelog__badge--current {
+  background-color: var(--xl-bg-success-soft);
+  color: var(--xl-success);
+}
+
+.xl-changelog__badge--mandatory {
+  background-color: var(--xl-bg-warning-soft);
+  color: var(--xl-warning);
+}
+
+.xl-changelog__date {
+  margin-left: auto;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.xl-changelog__notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.65;
+}
+
+.xl-changelog__notes li + li {
+  margin-top: 2px;
+}
+
+.xl-changelog__empty,
+.xl-changelog__empty-notes {
+  margin: 0;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-sm);
+}
+
+.xl-changelog__empty {
+  padding: 14px 12px;
+  border: 1px dashed var(--xl-border);
+  border-radius: var(--xl-radius-sm);
+  text-align: center;
+}
+
+.xl-changelog__empty-notes {
+  margin-top: 8px;
+}

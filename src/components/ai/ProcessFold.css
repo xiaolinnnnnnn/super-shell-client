@@ -1,0 +1,198 @@
+/* 执行过程折叠区：33px 运行摘要 + 24px 披露行，全透明底 */
+
+.xl-proc {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 10px;
+  min-width: 0;
+}
+
+/* 顶部：一行运行摘要，底部一根发丝线（与正文拉开，不用卡片） */
+.xl-proc__turn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 33px;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--xl-border);
+  background: none;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-proc__turn:hover {
+  color: var(--xl-fg);
+}
+
+.xl-proc__turn:focus-visible {
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.xl-proc__turn-label {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+  font-size: var(--xl-fs);
+  white-space: nowrap;
+}
+
+/* 数字走等宽字体：秒数跳动时宽度不变，行不会抖 */
+.xl-proc__turn-num {
+  margin-left: 3px;
+  font-family: var(--xl-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.xl-proc__turn-failed {
+  color: var(--xl-error);
+}
+
+.xl-proc__turn-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 与明细行同一个 2×2 分隔点，保持"标题 · 摘要"的同一套语法 */
+.xl-proc__turn-sep {
+  flex: none;
+  width: 2px;
+  height: 2px;
+  margin: 0 8px;
+  border-radius: var(--xl-radius-2xs);
+  background-color: var(--xl-fg-dim);
+}
+
+.xl-proc__turn-chevron {
+  flex: none;
+  margin-left: 4px;
+  color: var(--xl-fg-dim);
+  font-size: 14px;
+}
+
+/* 明细行：与正文左边界对齐，行高 24px，靠图标列形成呼吸 */
+.xl-proc__rows {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 2px;
+  animation: xl-proc-rows-in var(--xl-dur-fast) var(--xl-ease);
+}
+
+@keyframes xl-proc-rows-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 右侧状态 / 耗时：比正文再弱一档 */
+.xl-proc__meta {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.xl-proc__meta-error {
+  color: var(--xl-error);
+}
+
+/* 展开的细节：左侧一根发丝线做缩进标记，不再套一层底色卡片 */
+.xl-proc__think,
+.xl-proc__detail {
+  margin: 0 0 4px 22px;
+  padding-left: 10px;
+  border-left: 1px solid var(--xl-border);
+}
+
+.xl-proc__thinking {
+  max-height: 260px;
+  margin: 2px 0 2px;
+  overflow-y: auto;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-sm);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.xl-proc__thinking p {
+  margin: 0;
+}
+
+.xl-proc__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+  animation: xl-proc-detail-in var(--xl-dur-fast) var(--xl-ease);
+}
+
+@keyframes xl-proc-detail-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.xl-proc__detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.xl-proc__detail-label {
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  letter-spacing: 0.02em;
+}
+
+.xl-proc__detail-text {
+  max-height: 220px;
+  margin: 0;
+  overflow: auto;
+  color: var(--xl-fg-muted);
+  font-family: var(--xl-font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.xl-proc__detail-text.is-error {
+  color: var(--xl-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .xl-proc__turn,
+  .xl-proc__turn-chevron {
+    transition: none;
+  }
+
+  .xl-proc__rows,
+  .xl-proc__detail {
+    animation: none;
+  }
+}

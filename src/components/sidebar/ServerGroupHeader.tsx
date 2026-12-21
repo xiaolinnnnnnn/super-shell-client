@@ -1,3 +1,4 @@
+import { Icon } from "../ui/Icon";
 interface ServerGroupHeaderProps {
   group: string;
   count: number;
@@ -18,14 +19,7 @@ export function ServerGroupHeader({
       aria-expanded={!collapsed}
       onClick={onToggle}
     >
-      <i
-        className={
-          collapsed
-            ? "codicon codicon-chevron-right"
-            : "codicon codicon-chevron-down"
-        }
-        aria-hidden
-      />
+      <Icon name={collapsed ? "chevron-right" : "chevron-down"} />
       <span className="xl-server-group__label">{group}</span>
       <span className="xl-server-group__count">{count}</span>
     </button>

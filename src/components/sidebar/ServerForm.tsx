@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import { Icon } from "../ui/Icon";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerStore } from "../../stores/serverStore";
 import { useUiStore } from "../../stores/uiStore";
 import { SERVER_COLORS, SERVER_GROUPS } from "../../types/server";
@@ -7,7 +8,8 @@ import { Button, IconButton, Input, Select, TextArea } from "../ui";
 import type { SelectOption } from "../ui";
 import { AuthFields } from "./AuthFields";
 import { cn } from "../../utils/cn";
-import { hasErrors } from "../../utils/validate";
+import { hasErrors, validateServerDraft } from "../../utils/validate";
+import { userFacingMessage } from "../../utils/userMessage";
 import "./ServerForm.css";
 
 const GROUP_OPTIONS: SelectOption[] = SERVER_GROUPS.map((group) => ({
@@ -34,8 +36,21 @@ export function ServerForm() {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const editing = Boolean(draft.id);
+  const canSave = !hasErrors(validateServerDraft(draft));
+  /* 高级连接参数默认折叠：绝大多数人只填地址 + 账号 */
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const patch = (next: Partial<ServerDraft>) => updateDraft(next);
+
+  /**
+   * 失焦校验：只在"这个字段已经有内容"时才跑。
+   * 新建时名称框自动聚焦，用户点「高级设置」会触发失焦；若对空字段也校验，
+   * 错误提示会把下面的内容整体下推几十像素，鼠标松手就落在别的元素上
+   * （表现为"点高级设置没反应"）。必填校验留到点保存时再做。
+   */
+  const validateFilled = (value: string) => {
+    if (value.trim()) validate();
+  };
 
   const leave = () => {
     if (!dirty) {
@@ -126,7 +141,7 @@ export function ServerForm() {
               invalid={Boolean(errors.name)}
               autoFocus={!editing}
               onChange={(event) => patch({ name: event.target.value })}
-              onBlur={validate}
+              onBlur={() => validateFilled(draft.name)}
             />
             {errors.name && <p className="xl-field__error">{errors.name}</p>}
           </div>
@@ -143,7 +158,7 @@ export function ServerForm() {
                 placeholder="10.0.0.12 或 example.com"
                 invalid={Boolean(errors.host)}
                 onChange={(event) => patch({ host: event.target.value })}
-                onBlur={validate}
+                onBlur={() => validateFilled(draft.host)}
               />
               {errors.host && <p className="xl-field__error">{errors.host}</p>}
             </div>
@@ -158,7 +173,7 @@ export function ServerForm() {
                 inputMode="numeric"
                 invalid={Boolean(errors.port)}
                 onChange={(event) => patch({ port: event.target.value })}
-                onBlur={validate}
+                onBlur={() => validateFilled(draft.port)}
               />
               {errors.port && <p className="xl-field__error">{errors.port}</p>}
             </div>
@@ -175,7 +190,7 @@ export function ServerForm() {
               placeholder="root"
               invalid={Boolean(errors.username)}
               onChange={(event) => patch({ username: event.target.value })}
-              onBlur={validate}
+              onBlur={() => validateFilled(draft.username)}
             />
             {errors.username && (
               <p className="xl-field__error">{errors.username}</p>
@@ -218,18 +233,121 @@ export function ServerForm() {
             </div>
           </div>
 
-          <div className="xl-field">
-            <label className="xl-field__label" htmlFor="server-note">
-              备注
-            </label>
-            <TextArea
-              id="server-note"
-              rows={2}
-              value={draft.note}
-              placeholder="用途、负责人、机房位置…"
-              onChange={(event) => patch({ note: event.target.value })}
-            />
-          </div>
+          {/* ---------- 高级设置（默认折叠，二级标题直接铺在表单上） ---------- */}
+          <section className="xl-form-section">
+            <button
+              type="button"
+              className="xl-form-section__head"
+              aria-expanded={advancedOpen}
+              onClick={() => setAdvancedOpen((open) => !open)}
+            >
+              <Icon
+                name={advancedOpen ? "chevron-down" : "chevron-right"}
+              />
+              <span className="xl-form-section__title">高级设置</span>
+              <span className="xl-form-section__hint">
+                超时 · 保活 · 启动命令 · 压缩 · 主机密钥
+              </span>
+            </button>
+
+            <div className="xl-form-section__body" hidden={!advancedOpen}>
+              <div className="xl-field-row">
+                <div className="xl-field xl-field--grow">
+                  <label className="xl-field__label" htmlFor="server-timeout">
+                    连接超时
+                  </label>
+                  <Input
+                    id="server-timeout"
+                    value={draft.connectTimeout}
+                    mono
+                    inputMode="numeric"
+                    suffix="秒"
+                    placeholder="15"
+                    onChange={(event) =>
+                      patch({ connectTimeout: event.target.value })
+                    }
+                  />
+                </div>
+                <div className="xl-field xl-field--grow">
+                  <label className="xl-field__label" htmlFor="server-keepalive">
+                    保活间隔
+                  </label>
+                  <Input
+                    id="server-keepalive"
+                    value={draft.keepaliveInterval}
+                    mono
+                    inputMode="numeric"
+                    suffix="秒"
+                    placeholder="10"
+                    onChange={(event) =>
+                      patch({ keepaliveInterval: event.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="xl-field">
+                <label className="xl-field__label" htmlFor="server-startup">
+                  登录后执行
+                </label>
+                <Input
+                  id="server-startup"
+                  value={draft.startupCommand}
+                  mono
+                  placeholder="例如 cd /var/www && ls"
+                  onChange={(event) =>
+                    patch({ startupCommand: event.target.value })
+                  }
+                />
+                <p className="xl-field__hint">
+                  连接建立后自动发送，不等待输出。
+                </p>
+              </div>
+
+              <label className="xl-switch-row">
+                <span>
+                  <strong>压缩传输</strong>
+                  <small>弱网环境下更快，CPU 占用略高</small>
+                </span>
+                <input
+                  type="checkbox"
+                  className="xl-switch--native"
+                  checked={draft.compression}
+                  onChange={(event) =>
+                    patch({ compression: event.target.checked })
+                  }
+                />
+              </label>
+
+              <label className="xl-switch-row">
+                <span>
+                  <strong>严格校验主机密钥</strong>
+                  <small>首次连接的新主机默认会被拒绝，请先确认信任该主机后再连接</small>
+                </span>
+                <input
+                  type="checkbox"
+                  className="xl-switch--native"
+                  checked={draft.strictHostKeyCheck}
+                  onChange={(event) =>
+                    patch({ strictHostKeyCheck: event.target.checked })
+                  }
+                />
+              </label>
+
+              <div className="xl-field">
+                <label className="xl-field__label" htmlFor="server-note">
+                  备注
+                </label>
+                <TextArea
+                  id="server-note"
+                  rows={2}
+                  value={draft.note}
+                  placeholder="用途、负责人、机房位置…"
+                  onChange={(event) => patch({ note: event.target.value })}
+                />
+              </div>
+            </div>
+          </section>
 
           {probe && (
             <p
@@ -239,16 +357,13 @@ export function ServerForm() {
               )}
               role="status"
             >
-              <i
-                className={cn(
-                  "codicon",
-                  probe.ok ? "codicon-pass" : "codicon-error",
-                )}
-                aria-hidden
-              />
+              <Icon name={probe.ok ? "pass" : "error"} />
               {probe.ok
                 ? `连接成功 · ${probe.latencyMs}ms`
-                : (probe.message ?? "连接失败")}
+                : userFacingMessage(
+                    probe.message,
+                    "连接失败，请检查主机地址、端口和认证信息",
+                  )}
             </p>
           )}
         </form>
@@ -268,7 +383,7 @@ export function ServerForm() {
             <Button
               variant="primary"
               loading={saving}
-              disabled={hasErrors(errors)}
+              disabled={!canSave}
               onClick={() => void save()}
             >
               {saving ? "保存中…" : "保存"}

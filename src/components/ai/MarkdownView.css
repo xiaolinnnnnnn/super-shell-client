@@ -1,4 +1,4 @@
-/* XLSSH · Markdown 正文（AI 回复） */
+/* superShell · Markdown 正文（AI 回复） */
 
 .xl-md {
   color: var(--xl-fg);
@@ -29,21 +29,25 @@
   line-height: 1.4;
 }
 
-/* AI 回复属于阅读区，但字号仍统一收到 12–13px Token 阶梯：
- * 层级靠字重与间距表达，不靠 15px / 14px 随手值 */
+/* 阅读区标题阶梯：h1 16 / h2 15 / h3 14 逐级递减，h4 与正文同号仅靠字重区分 */
 .xl-md h1 {
-  font-size: var(--xl-fs);
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .xl-md h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.xl-md h3 {
   font-size: var(--xl-fs);
   font-weight: 600;
 }
 
-.xl-md h3,
 .xl-md h4 {
   font-size: var(--xl-fs);
+  font-weight: 500;
 }
 
 .xl-md ul,
@@ -90,7 +94,7 @@
 
 .xl-md code {
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: var(--xl-radius-xs);
   background-color: var(--xl-bg-hover);
   color: var(--xl-fg);
   font-family: var(--xl-font-mono);
@@ -152,7 +156,7 @@
 .xl-code__copy {
   height: 18px;
   padding: 0 6px;
-  border-radius: 3px;
+  border-radius: var(--xl-radius-xs);
   color: var(--xl-fg-muted);
   font-size: var(--xl-fs-xs);
   transition:
@@ -166,7 +170,7 @@
 }
 
 .xl-code__copy:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
 }
 
 .xl-code pre {

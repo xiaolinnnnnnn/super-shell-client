@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "../ui/Icon";
+
 import type { ChatSession } from "../../types/chat";
 import { useChatStore } from "../../stores/chatStore";
 import { useUiStore } from "../../stores/uiStore";
 import { cn } from "../../utils/cn";
 import { formatRelativeTime } from "../../utils/format";
+import { isListedSession } from "../../utils/chatState";
 import { Button, IconButton, Input, Menu, Skeleton, type MenuEntry } from "../ui";
 
 interface MenuState {
@@ -51,6 +55,37 @@ export function SessionHistoryDrawer() {
   const [renameValue, setRenameValue] = useState("");
   const [menu, setMenu] = useState<MenuState | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+
+  /*
+   * 抽屉 portal 到 body 并用 fixed 定位盖住 AI 面板的消息区：
+   * 面板 `.xl-ai` 自己带 backdrop-filter，会形成 backdrop root，
+   * 停留在面板内部的子元素再做 backdrop-filter 时模糊不到面板背后的界面
+   * （看上去只有半透明色、没有毛玻璃）。搬到 body 后与其他浮层一样采样整个页面背景。
+   * 逐帧对齐 `.xl-ai__body` 的矩形，拖拽分界线 / 窗口缩放时同步跟随。
+   */
+  useLayoutEffect(() => {
+    let raf = 0;
+    let alive = true;
+    const sync = () => {
+      if (!alive) return;
+      const layer = layerRef.current;
+      const body = document.querySelector<HTMLElement>(".xl-ai__body");
+      if (layer && body) {
+        const rect = body.getBoundingClientRect();
+        layer.style.top = `${Math.round(rect.top)}px`;
+        layer.style.left = `${Math.round(rect.left)}px`;
+        layer.style.width = `${Math.round(rect.width)}px`;
+        layer.style.height = `${Math.round(rect.height)}px`;
+      }
+      raf = window.requestAnimationFrame(sync);
+    };
+    sync();
+    return () => {
+      alive = false;
+      window.cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const close = () => setHistoryOpen(false);
 
@@ -68,6 +103,11 @@ export function SessionHistoryDrawer() {
   const filtered = useMemo(() => {
     const keyword = historyQuery.trim().toLowerCase();
     return [...sessions]
+      /*
+       * 先剔掉「不该出现在列表里的会话」：草稿（后端没有记录）与 0 条消息的空会话。
+       * 列表的语义是「数据库里真正存下来的会话」，不是"前端当前开着的标签"。
+       */
+      .filter((session) => isListedSession(session))
       .filter((session) => {
         if (!keyword) return true;
         const first = messages[session.id]?.[0]?.content ?? "";
@@ -127,14 +167,10 @@ export function SessionHistoryDrawer() {
     ]
     : [];
 
-  return (
-    <>
-      <button
-        type="button"
-        className="xl-history__scrim"
-        aria-label="关闭历史会话"
-        onClick={close}
-      />
+  return createPortal(
+    <div ref={layerRef} className="xl-history-layer">
+      {/* 遮罩只做鼠标点击关闭：不让全屏透明按钮进入 Tab 顺序（键盘用 Esc 或抽屉内关闭键） */}
+      <div className="xl-history__scrim" aria-hidden onClick={close} />
 
       <section
         className="xl-history"
@@ -169,7 +205,7 @@ export function SessionHistoryDrawer() {
                   aria-label="清空搜索"
                   onClick={() => setQuery("")}
                 >
-                  <i className="codicon codicon-close" aria-hidden />
+                  <Icon name="close" aria-hidden />
                 </button>
               ) : (
                 <kbd className="xl-kbd">Esc</kbd>
@@ -179,7 +215,7 @@ export function SessionHistoryDrawer() {
         </div>
 
         <div className="xl-history__list xl-scroll">
-          {loading && sessions.length === 0 && (
+          {loading && filtered.length === 0 && (
             <div className="xl-history__skeleton">
               {[0, 1, 2, 3].map((index) => (
                 <div className="xl-history__skeleton-row" key={index}>
@@ -192,11 +228,11 @@ export function SessionHistoryDrawer() {
 
           {!loading && filtered.length === 0 && (
             <div className="xl-history__empty">
-              <i className="codicon codicon-comment-discussion" aria-hidden />
+              <Icon name="comment-discussion" aria-hidden />
               <p>
                 {historyQuery
                   ? "没有匹配的会话"
-                  : "暂无历史会话，发送第一条消息后会自动创建"}
+                  : "暂无历史会话"}
               </p>
             </div>
           )}
@@ -241,10 +277,8 @@ export function SessionHistoryDrawer() {
                   >
                     <span className="xl-history__title">
                       {session.pinned && (
-                        <i
-                          className="codicon codicon-pin xl-history__pin"
-                          aria-label="已置顶"
-                        />
+                        <Icon name="pin" className="xl-history__pin"
+                          aria-label="已置顶" />
                       )}
                       <span className="xl-ellipsis">
                         {highlight(session.title, historyQuery)}
@@ -272,7 +306,7 @@ export function SessionHistoryDrawer() {
                     });
                   }}
                 >
-                  <i className="codicon codicon-ellipsis" aria-hidden />
+                  <Icon name="ellipsis" aria-hidden />
                 </button>
               </li>
             ))}
@@ -296,6 +330,7 @@ export function SessionHistoryDrawer() {
           onClose={() => setMenu(null)}
         />
       )}
-    </>
+    </div>,
+    document.body,
   );
 }

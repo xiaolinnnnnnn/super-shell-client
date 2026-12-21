@@ -1,4 +1,6 @@
 import type { MouseEvent } from "react";
+import { Icon } from "../ui/Icon";
+
 import type { ServerProfile, ServerRuntime } from "../../types/server";
 import { cn } from "../../utils/cn";
 import { StatusDot } from "../ui";
@@ -39,7 +41,7 @@ export function ServerListItem({
       role="option"
       aria-selected={selected}
       tabIndex={0}
-      title={runtime?.errorMessage}
+      title={status === "error" ? "连接失败，双击可重试" : undefined}
       className={cn(
         "xl-server-row",
         selected && "is-selected",
@@ -82,7 +84,7 @@ export function ServerListItem({
               onMore(event);
             }}
           >
-            <i className="codicon codicon-ellipsis" aria-hidden />
+            <Icon name="ellipsis" aria-hidden />
           </button>
         </div>
         <div className="xl-server-row__line">

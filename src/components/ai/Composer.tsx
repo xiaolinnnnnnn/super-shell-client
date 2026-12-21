@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { useApprovalStore } from "../../stores/approvalStore";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Icon } from "../ui/Icon";
+
 import { useChatStore } from "../../stores/chatStore";
 import { cn } from "../../utils/cn";
 import { Button, IconButton, TextArea } from "../ui";
@@ -24,7 +25,6 @@ export function Composer() {
   const optimizeSource = useChatStore((state) => state.optimizeSource);
   const adoptOptimized = useChatStore((state) => state.adoptOptimized);
   const discardOptimized = useChatStore((state) => state.discardOptimized);
-  const mode = useApprovalStore((state) => state.mode);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [composing, setComposing] = useState(false);
@@ -32,15 +32,56 @@ export function Composer() {
   const streaming = sessionId !== null && streamingSessionId === sessionId;
   const canSend = draft.trim().length > 0 && !streaming;
 
-  useEffect(() => {
+  /**
+   * 按内容量一次高度。
+   *
+   * <p>顺序很重要：先 `auto` 清掉内联高度，浏览器才会按当前**宽度**重新折行算 scrollHeight。
+   */
+  const measure = useCallback(() => {
     const node = textareaRef.current;
     if (!node) return;
+    /*
+     * 宽度还没定就不要量：面板首帧可能被 `--xl-aux-w: 0px` 撑成 0 宽，
+     * 这时按 0 宽折行算出来的 scrollHeight 是假的（一行字能折成几十行），
+     * 写进 style 就是把输入框撑到上限。等真的有宽度了由 ResizeObserver 再量。
+     */
+    if (node.clientWidth < 24) return;
     node.style.height = "auto";
     node.style.height = `${Math.min(
       MAX_HEIGHT,
       Math.max(MIN_HEIGHT, node.scrollHeight),
     )}px`;
-  }, [draft]);
+  }, []);
+
+  /* 内容变化：布局阶段就量，避免先画一帧旧高度再跳 */
+  useLayoutEffect(() => {
+    measure();
+  }, [draft, measure]);
+
+  /**
+   * 宽度变化也要重量。
+   *
+   * <p>这是「首次打开输入框特别大」的根因：面板宽度由 `--xl-aux-w` 下发，
+   * 首帧量高度时宽度还没定（或还在过渡），文本按**窄宽度**折行 → scrollHeight 很大 →
+   * 被撑到上限。等用户点进来敲第一个字再触发一次，宽度已经是正确值，于是"又自己好了"。
+   *
+   * <p>这里监听 textarea 的**宽度**（不是高度，避免被自己写的高度回调成死循环），
+   * 宽度一变就重新折行量一次，从根上不依赖"用户必须先点一下"。
+   */
+  useEffect(() => {
+    const node = textareaRef.current;
+    if (!node) return;
+    let lastWidth = -1;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      /* 只认宽度变化：高度变化是本方法自己写进去的，跟着响应会变成死循环 */
+      if (Math.abs(width - lastWidth) < 1) return;
+      lastWidth = width;
+      measure();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [measure]);
 
   const focusEnd = () => {
     const node = textareaRef.current;
@@ -63,17 +104,10 @@ export function Composer() {
 
   return (
     <div className="xl-composer">
-      {mode === "full" && (
-        <div className="xl-composer__warning" role="alert">
-          <i className="codicon codicon-warning" aria-hidden />
-          <span>完全访问：AI 将直接执行命令，不再逐条询问</span>
-        </div>
-      )}
-
       {optimized && (
         <section className="xl-optimize" aria-label="提示词优化对比">
           <header className="xl-optimize__header">
-            <i className="codicon codicon-sparkle" aria-hidden />
+            <Icon name="sparkle" aria-hidden />
             <span className="xl-optimize__title">提示词优化建议</span>
             <IconButton
               icon="close"
@@ -122,7 +156,7 @@ export function Composer() {
         ref={textareaRef}
         className="xl-composer__textarea"
         rows={2}
-        placeholder="描述现象或粘贴报错，Enter 发送，Shift+Enter 换行"
+        placeholder="今天帮您做些什么？"
         aria-label="向 AI 描述你的问题"
         value={draft}
         onChange={(event) => setDraft(event.target.value)}

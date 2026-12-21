@@ -1,0 +1,138 @@
+/* superShell · 设置 / AI 助手：自定义模型列表 */
+
+.xl-settings-models {
+  overflow: hidden;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-md);
+  background-color: var(--xl-bg-editor);
+}
+
+.xl-settings-models__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--xl-border-soft);
+}
+
+.xl-settings-models__heading {
+  min-width: 0;
+}
+
+.xl-settings-models__title {
+  display: block;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs);
+  font-weight: 500;
+}
+
+.xl-settings-models__desc {
+  margin: 2px 0 0;
+  color: var(--xl-fg-dim);
+  font-size: var(--xl-fs-xs);
+  line-height: 1.4;
+}
+
+.xl-settings-models__empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 12px;
+}
+
+.xl-settings-models__empty-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--xl-radius-sm);
+  background-color: var(--xl-bg-hover);
+  color: var(--xl-fg-muted);
+}
+
+.xl-settings-models__empty-icon .xl-icon {
+  font-size: 16px;
+}
+
+.xl-settings-models__empty-title {
+  margin: 0;
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-sm);
+  font-weight: 500;
+}
+
+.xl-settings-models__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xl-settings-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px 8px 12px;
+  border-bottom: 1px solid var(--xl-border-soft);
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-settings-model:last-child {
+  border-bottom: 0;
+}
+
+.xl-settings-model:hover {
+  background-color: var(--xl-bg-hover);
+}
+
+.xl-settings-model.is-active {
+  background-color: var(--xl-bg-inactive-sel);
+}
+
+.xl-settings-model__main {
+  min-width: 0;
+}
+
+.xl-settings-model__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xl-settings-model__name {
+  overflow: hidden;
+  color: var(--xl-fg-strong);
+  font-size: var(--xl-fs);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-settings-model__meta {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--xl-fg-dim);
+  font-family: var(--xl-font-mono);
+  font-size: var(--xl-fs-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xl-settings-model__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.xl-settings-ai__agents {
+  margin-top: 14px;
+}

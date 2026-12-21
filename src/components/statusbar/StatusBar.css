@@ -1,15 +1,31 @@
-/* XLSSH · StatusBar（22px / 12px，VS Code 源值） */
+/* superShell · StatusBar（22px / 12px，VS Code 源值） */
 
 .xl-statusbar {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: stretch;
   justify-content: space-between;
   height: var(--xl-statusbar-h);
-  padding: 0 6px;
   background-color: var(--xl-bg-statusbar);
-  color: var(--xl-fg-muted);
+  backdrop-filter: var(--xl-blur);
+  -webkit-backdrop-filter: var(--xl-blur);
+  color: var(--xl-statusbar-fg);
   font-size: var(--xl-fs-sm);
+}
+
+/* statusBar.border：statusbarPart.ts:746-754 给容器挂 status-border-top，
+ * statusbarpart.css:31-42 用 1px 高、绝对定位的 ::after 画在顶部（不占 22px 高） */
+.xl-statusbar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 100%;
+  height: 1px;
+  background-color: var(--xl-border);
+  pointer-events: none;
 }
 
 .xl-statusbar__group {
@@ -18,6 +34,7 @@
   min-width: 0;
 }
 
+/* statusbarpart.css:57-109：label 高度 100%、左右外边距 3px、左右内边距 5px */
 .xl-statusbar__item {
   display: inline-flex;
   align-items: center;
@@ -30,39 +47,67 @@
   white-space: nowrap;
 }
 
-.xl-statusbar__item .codicon {
+/* statusbarpart.css:128-135：首/尾项与带背景色的项贴边——外边距归零、
+ * 内边距加到 8px（VS Code 用 first-visible-item / last-visible-item / has-background-color 类） */
+.xl-statusbar__group > .xl-statusbar__item:first-child,
+.xl-statusbar__group > .xl-statusbar__item:last-child,
+.xl-statusbar__item.xl-statusbar__remote {
+  margin-inline: 0;
+  padding-inline: 8px;
+}
+
+.xl-statusbar__item .xl-icon {
   font-size: 13px;
 }
 
-button.xl-statusbar__item:hover {
-  background-color: var(--xl-bg-hover);
-  color: var(--xl-fg-strong);
+/* 图标型状态项也保证 28px 最小宽度（命中热区下限） */
+button.xl-statusbar__item {
+  justify-content: center;
+  min-width: 28px;
 }
 
+/* statusBarItem.hoverBackground / hoverForeground：Dark #F1F1F133 + #FFFFFF，
+ * Light #1F1F1F11 + #000000（statusbarpart.css:175-177、170-173） */
+button.xl-statusbar__item:hover {
+  background-color: var(--xl-statusbar-hover-bg);
+  color: var(--xl-statusbar-hover-fg);
+}
+
+/* statusBarItem.activeBackground = white 18%（theme.ts:340-345） */
 button.xl-statusbar__item:active {
-  background-color: var(--xl-bg-inactive-sel);
+  background-color: var(--xl-statusbar-active-bg);
 }
 
 button.xl-statusbar__item:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: -1px;
 }
 
+/* 远程项是"白字填充"：用主操作深蓝（白字 ≥4.7:1），不用亮蓝 --xl-accent（白字 <3:1） */
 .xl-statusbar__remote {
-  padding: 0 7px 0 5px;
-  background-color: var(--xl-accent);
+  background-color: var(--xl-btn-primary-bg);
   color: var(--xl-fg-on-accent);
 }
 
+/* 远程指示器悬停回落到通用悬停色（theme.ts:599-604：remoteHoverBackground 默认等于
+ * statusBarItem.hoverBackground），而不是继续加深蓝底 */
 button.xl-statusbar__remote:hover {
-  background-color: var(--xl-accent-hover);
-  color: var(--xl-fg-on-accent);
+  background-color: var(--xl-statusbar-hover-bg);
+  color: var(--xl-statusbar-hover-fg);
 }
 
 .xl-statusbar__mock {
   letter-spacing: 0.08em;
   font-size: var(--xl-fs-xs);
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--xl-warning);
+}
+
+.xl-statusbar__sync--offline {
+  color: var(--xl-danger-fg);
+}
+
+.xl-statusbar__sync--connecting {
   color: var(--xl-warning);
 }
 
@@ -71,10 +116,15 @@ button.xl-statusbar__remote:hover {
 }
 
 .xl-statusbar__mode--full {
-  background-color: var(--xl-error);
-  color: var(--xl-fg-on-accent);
+  background-color: var(--xl-btn-danger-bg);
+  color: var(--xl-danger-fg);
 }
 
 .xl-statusbar__group--right {
   justify-content: flex-end;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .xl-statusbar {
+    background-color: var(--xl-material-fallback);
+  }
 }

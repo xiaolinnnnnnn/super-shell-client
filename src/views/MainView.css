@@ -1,4 +1,5 @@
-/* XLSSH · Workbench 外壳 */
+/* superShell · Workbench 外壳：左中右三区常驻并列（VS Code 同款），
+ * 不再有任何按窗口宽度自动折叠 / 变抽屉的媒体查询。 */
 
 .xl-workbench {
   display: flex;
@@ -9,52 +10,12 @@
   background-color: var(--xl-bg-editor);
 }
 
-/* relative 是覆盖抽屉的定位基准：缺省时 .xl-sidebar / .xl-ai 的包含块会回落到
- * 初始包含块（视口），于是 height:100% 与 top/bottom 同时生效并把 bottom 挤掉，
- * 抽屉会比工作区多出「标题栏 + 状态栏」的高度，页脚按钮被推到视口之外。 */
+/* relative 是对话框遮罩的定位基准：缺省时子元素的包含块会回落到
+ * 初始包含块（视口），于是 height:100% 与 top/bottom 同时生效并把 bottom 挤掉。 */
 .xl-workbench__body {
   position: relative;
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-}
-
-/* ≤1179：左栏转为覆盖抽屉（与 useResponsiveLayout 的 narrow / overlay 档位一致，
- * 折叠时不挂载；唤回时浮在编辑区之上，配 scrim 点击关闭） */
-@media (max-width: 1179px) {
-  .xl-workbench__body>.xl-sidebar {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: var(--xl-activitybar-w);
-    z-index: var(--xl-z-dialog);
-    height: auto;
-    box-shadow: var(--xl-shadow-md);
-  }
-}
-
-/* <1000：AI 面板也转为覆盖层（仅浏览器调试会触达，Tauri minWidth 1024） */
-@media (max-width: 999px) {
-  .xl-workbench__body>.xl-ai {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: var(--xl-z-dialog);
-    height: auto;
-    box-shadow: var(--xl-shadow-md);
-  }
-}
-
-/* 覆盖层遮罩：点击关闭左栏 */
-.xl-workbench__scrim {
-  position: fixed;
-  top: var(--xl-titlebar-h);
-  right: 0;
-  bottom: var(--xl-statusbar-h);
-  left: 0;
-  z-index: calc(var(--xl-z-dialog) - 10);
-  background-color: var(--xl-backdrop);
-  animation: xl-fade-in var(--xl-dur-fast) var(--xl-ease);
 }

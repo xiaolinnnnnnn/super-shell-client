@@ -1,4 +1,4 @@
-/* XLSSH · Auxiliary Bar（AI 面板） */
+/* superShell · Auxiliary Bar（AI 面板） */
 
 /* 面板不再自己画左边框：分界由已经精确对齐的 Sash 指示线表达（避免 1px + 1px 双线）。
  * container-type 供 Composer 工具行做宽度自适应（面板可被拖窄，不能只看窗口宽度）。 */
@@ -6,30 +6,41 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
+  /* 宽度由 .xl-workbench__body 上的 CSS 变量下发（拖拽时只改这个变量） */
+  width: var(--xl-aux-w, 400px);
   min-width: 0;
   height: 100%;
   overflow: hidden;
-  background-color: var(--xl-bg-sidebar);
+  background-color: var(--xl-material-bar);
+  -webkit-backdrop-filter: var(--xl-blur);
+  backdrop-filter: var(--xl-blur);
   container-type: inline-size;
 }
 
-/* ---------- 头部（35px，多会话 tab） ---------- */
+/* ---------- 头部（36px，多会话 tab） ---------- */
 
 .xl-ai__header {
   display: flex;
   flex: 0 0 auto;
-  align-items: stretch;
+  align-items: center;
   gap: 4px;
-  height: var(--xl-titlebar-h);
-  padding: 0 4px 0 0;
+  /* 与终端标签栏统一高度与灰底，底部保留 1px 发丝线 */
+  height: var(--xl-tabbar-h);
+  padding: 0 4px 0 6px;
+  background-color: var(--xl-tabbar-bg);
+  box-shadow: inset 0 -1px 0 var(--xl-border);
 }
 
 /* tab 条：横向滚动且不显示滚动条；面板被拖窄时超出的 tab 只是被隐藏，绝不换行去挤压主界面 */
 .xl-ai__tabs {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
-  align-items: stretch;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
+  /* 上下各留 4px：激活标签的小阴影画在 padding 里，不被滚动容器的裁切边切掉 */
+  padding-block: 4px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -39,6 +50,8 @@
   display: none;
 }
 
+/* 胶囊标签：与终端标签同一套语言（28px 高、r8、激活抬升 + 小阴影），
+ * 不再用底部 2px 蓝色下划线——标签栏底色已是灰，激活态靠“浮起”表达 */
 .xl-ai__tab {
   position: relative;
   display: flex;
@@ -46,11 +59,16 @@
   align-items: center;
   gap: 2px;
   max-width: 176px;
-  padding: 0 4px 0 12px;
-  color: var(--xl-fg-dim);
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--xl-radius-sm);
+  color: var(--xl-tab-inactive-fg);
   cursor: pointer;
   font-size: var(--xl-fs-sm);
   outline: none;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
 }
 
 .xl-ai__tab:not(.is-active):hover {
@@ -58,26 +76,15 @@
   color: var(--xl-fg);
 }
 
-/* 活动 tab：2px 蓝色下划线（与活动栏选中项的 2px 左侧色条同一语言）
- * + 背景高亮保留，确保“当前是哪个会话”一眼可辨 */
 .xl-ai__tab.is-active {
-  background-color: var(--xl-bg-editor);
-  color: var(--xl-fg-strong);
+  background-color: var(--xl-tab-active-bg);
+  box-shadow: var(--xl-shadow-sm);
+  color: var(--xl-tab-active-fg);
   font-weight: 600;
 }
 
-.xl-ai__tab.is-active::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background-color: var(--xl-accent);
-}
-
 .xl-ai__tab:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: -2px;
 }
 
@@ -91,12 +98,13 @@
 
 /* 关闭按钮在会话名右侧：× 仅关闭这个窗口，会话本体仍留在历史里 */
 .xl-ai__tab-close {
+  position: relative;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin-right: 2px;
   border: 0;
   border-radius: var(--xl-radius-sm);
@@ -115,8 +123,16 @@
   color: var(--xl-fg-strong);
 }
 
-.xl-ai__tab-close .codicon {
+.xl-ai__tab-close .xl-icon {
   font-size: 14px;
+}
+
+/* 视觉 20×20，命中热区用伪元素扩到 28×28 */
+.xl-ai__tab-close::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--xl-radius-sm);
 }
 
 /* 只剩历史 / 新建两个按钮，常驻可见（不再 hover 才出现） */
@@ -174,8 +190,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--xl-border);
   border-radius: 50%;
   background-color: var(--xl-bg-elevated);
@@ -192,16 +208,18 @@
 }
 
 .xl-messages__to-bottom:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: 1px;
 }
 
-/* ---------- 单条消息 ---------- */
+/* ---------- 单条消息 ----------
+ * 对齐 DeepSeek Harness：不挂头像，AI 回复直接铺满内容列，
+ * 用户消息右对齐成轻量气泡；间距只靠上下留白表达。 */
 
 .xl-msg {
   display: flex;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .xl-msg:last-of-type {
@@ -212,25 +230,18 @@
   justify-content: flex-end;
 }
 
-.xl-msg__avatar {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  border-radius: 50%;
-  background-color: var(--xl-accent-soft);
-  color: var(--xl-accent);
-  font-size: 12px;
-}
-
 .xl-msg__content {
   display: flex;
   flex-direction: column;
   min-width: 0;
   max-width: 88%;
+  /*
+   * AI 会话的文字是"读物"，保留主题里最高的前景对比（深色=纯白，浅色=近黑）；
+   * 界面里其他"看起来是白"的强调文字统一收敛到 #ABB2BF。
+   * 链接同理：正文里的链接需要一眼能认出来，跟着阅读级前景走。
+   */
+  --xl-fg-strong: var(--xl-read-fg);
+  --xl-link: var(--xl-read-fg);
 }
 
 .xl-msg--ai .xl-msg__content {
@@ -245,8 +256,8 @@
 .xl-msg__text {
   max-width: 100%;
   margin: 0;
-  padding: 6px 10px;
-  border-radius: var(--xl-radius-md);
+  padding: 8px 12px;
+  border-radius: var(--xl-radius-lg);
   background-color: var(--xl-bg-input);
   color: var(--xl-fg);
   font-size: var(--xl-fs);
@@ -363,16 +374,9 @@
 }
 
 .xl-chat-empty__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 2px;
-  border-radius: 50%;
-  background-color: var(--xl-accent-soft);
-  color: var(--xl-accent);
-  font-size: 22px;
+  flex: 0 0 auto;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 8px 20px var(--xl-accent-soft));
 }
 
 .xl-chat-empty__title {
@@ -413,7 +417,7 @@
 }
 
 .xl-chat-empty__prompt:hover {
-  border-color: var(--xl-border-soft);
+  border-color: var(--xl-border-strong);
   background-color: var(--xl-bg-hover);
   color: var(--xl-fg-strong);
 }
@@ -423,25 +427,25 @@
 }
 
 .xl-chat-empty__prompt:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: 1px;
 }
 
 /* ---------- 审批卡片 ---------- */
 
-/* 审批卡片：不再整圈描边，用浅色背景块 + 左侧风险色条区分等级 */
+/* 审批卡片：透明底 + 左侧风险色条，不再铺一层灰色卡片 */
 .xl-approval {
-  margin: 2px 0 14px 28px;
-  padding: 9px 10px 9px 12px;
+  margin: 2px 0 14px;
+  padding: 2px 0 2px 12px;
   border: 0;
   border-left: 2px solid var(--xl-border);
-  border-radius: var(--xl-radius-md);
-  background-color: var(--xl-bg-hover);
+  border-radius: 0;
+  background-color: transparent;
   outline: none;
 }
 
 .xl-approval:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: 1px;
 }
 
@@ -484,7 +488,7 @@
   height: 2px;
   margin: 6px 0 0;
   overflow: hidden;
-  border-radius: 1px;
+  border-radius: var(--xl-radius-2xs);
   background-color: var(--xl-border);
 }
 
@@ -492,7 +496,7 @@
   display: block;
   height: 100%;
   background-color: var(--xl-warning);
-  transition: width 80ms linear;
+  transition: width var(--xl-dur-fast) var(--xl-ease);
 }
 
 .xl-approval__command {
@@ -515,18 +519,25 @@
 }
 
 .xl-approval__copy {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 3px;
+  border-radius: var(--xl-radius-xs);
   color: var(--xl-fg-muted);
   opacity: 0;
   transition:
     opacity var(--xl-dur-fast) var(--xl-ease),
     background-color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-approval__copy::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 
 .xl-approval:hover .xl-approval__copy,
@@ -541,7 +552,7 @@
 
 .xl-approval__copy:focus-visible {
   opacity: 1;
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
 }
 
 .xl-approval__meta {
@@ -584,10 +595,12 @@
 }
 
 .xl-badge--risk-low {
+  background-color: var(--xl-bg-success-soft);
   color: var(--xl-success);
 }
 
 .xl-badge--risk-medium {
+  background-color: var(--xl-bg-warning-soft);
   color: var(--xl-warning);
 }
 
@@ -602,21 +615,23 @@
  * 只靠比面板略浅一档的底色与消息流拉开层次；hover / focus 不做任何动画。 */
 .xl-composer {
   flex: 0 0 auto;
-  padding: 4px 8px 8px;
-  border-top: 1px solid var(--xl-border);
+  /* 左右 12px：与消息滚动区的左右内距对齐，输入卡片和消息列同宽 */
+  margin: 0 12px 12px;
+  padding: 8px;
+  border: 1px solid var(--xl-border);
+  border-radius: var(--xl-radius-lg);
   background-color: var(--xl-bg-composer);
+  box-shadow: var(--xl-shadow-sm);
 }
 
-.xl-composer__warning {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  padding: 5px 8px;
-  border-radius: var(--xl-radius-sm);
-  background-color: var(--xl-bg-error-soft);
-  color: var(--xl-error);
-  font-size: var(--xl-fs-xs);
+/* 只有文本域真正获得焦点时才点亮整块输入区（与 .xl-input:focus-within 同款）。
+ * 不能用 :focus-within——点击智能体 / 模型 / 权限按钮或下拉项时，焦点落在内部按钮上
+ * 也会让整块输入区闪一下蓝边；那些控件的焦点由各自的 :focus-visible 表达。 */
+.xl-composer:has(.xl-composer__textarea:focus) {
+  border-color: var(--xl-focus-ring-color);
+  box-shadow:
+    var(--xl-focus-glow),
+    var(--xl-shadow-sm);
 }
 
 .xl-composer__textarea.xl-textarea {
@@ -660,7 +675,7 @@
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -672,21 +687,30 @@
   flex: 0 0 auto;
 }
 
-/* 三个选择器默认自然宽度，窄面板下允许收缩（文字走 ellipsis） */
-.xl-composer__tools .xl-select--compact {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100px;
-  padding-right: 4px;
+/* 优化提示词按钮：加载态用 TextShimmer 流光替代转圈图标，保持完整墨色强度便于看清 */
+.xl-optimize-btn.is-loading:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
-/* 工具行空间有限，下拉不再显示 chevron */
+/* 三个选择器 = Harness 的 ToggleButton 芯片：透明底、28px 高、12px 次要墨色，
+ * chevron 走 caption 色；默认自然宽度，窄面板下才收缩省略。 */
+.xl-composer__tools .xl-select--compact {
+  flex: 0 1 auto;
+  height: 28px;
+  min-width: 28px;
+  max-width: 128px;
+  gap: 4px;
+  padding: 0 4px 0 6px;
+}
+
+/* 工具行空间有限：下拉箭头一律让位（芯片本身就是按钮，点开即弹层） */
 .xl-composer__tools .xl-select__chevron {
   display: none;
 }
 
 .xl-composer__tools .xl-select__label {
-  max-width: 84px;
+  max-width: 96px;
 }
 
 .xl-composer__divider {
@@ -721,10 +745,10 @@
   padding: 0;
 }
 
-/* codicon-send 默认机头朝右，旋转 90° 变成朝上（与主流 IM 发送键一致） */
-.xl-btn.xl-composer__send .codicon {
-  font-size: 15px;
-  transform: rotate(-90deg);
+/* 发送键：向上箭头（Apple 消息风格），尺寸略大于普通按钮图标 */
+.xl-btn.xl-composer__send .xl-icon {
+  font-size: 16px;
+  stroke-width: 2;
 }
 
 /* ---------- 语音 ---------- */
@@ -754,7 +778,7 @@
 
 .xl-voice__wave span {
   width: 2px;
-  border-radius: 1px;
+  border-radius: var(--xl-radius-2xs);
   background-color: currentColor;
   animation: xl-voice-wave 900ms ease-in-out infinite;
 }
@@ -795,7 +819,7 @@
   z-index: 5;
   padding: 2px 8px;
   border: 1px solid var(--xl-border);
-  border-radius: 10px;
+  border-radius: var(--xl-radius-sm);
   background-color: var(--xl-bg-elevated);
   box-shadow: var(--xl-shadow-sm);
   color: var(--xl-error);
@@ -921,10 +945,17 @@
   flex-direction: column;
   width: min(320px, 100%);
   border-left: 1px solid var(--xl-border);
-  background-color: var(--xl-bg-elevated);
-  /* 面板内浮层只用最轻一档阴影，避免“AI 卡片”式的多层投影 */
-  box-shadow: var(--xl-shadow-sm);
+  background-color: var(--xl-material-popup);
+  -webkit-backdrop-filter: var(--xl-blur);
+  backdrop-filter: var(--xl-blur);
+  box-shadow: var(--xl-shadow-popover);
   animation: xl-history-in var(--xl-dur) var(--xl-ease);
+}
+
+/* 抽屉挂在 body 上的定位层：由 JS 逐帧同步为 AI 面板消息区的矩形 */
+.xl-history-layer {
+  position: fixed;
+  z-index: var(--xl-z-overlay);
 }
 
 @keyframes xl-history-in {
@@ -967,13 +998,21 @@
 }
 
 .xl-history__clear {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--xl-radius-xs);
   color: var(--xl-fg-muted);
+}
+
+.xl-history__clear::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--xl-radius-xs);
 }
 
 .xl-history__clear:hover {
@@ -982,7 +1021,7 @@
 }
 
 .xl-history__clear:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
 }
 
 .xl-history__list {
@@ -1004,6 +1043,7 @@
   align-items: center;
   height: 48px;
   padding: 0 4px 0 10px;
+  transition: background-color var(--xl-dur-fast) var(--xl-ease);
 }
 
 .xl-history__item:hover {
@@ -1011,7 +1051,11 @@
 }
 
 .xl-history__item.is-active {
-  background-color: var(--xl-bg-active);
+  background-color: var(--xl-accent-soft);
+}
+
+.xl-history__item.is-active .xl-history__title {
+  color: var(--xl-fg-strong);
 }
 
 .xl-history__main {
@@ -1031,7 +1075,7 @@
 }
 
 .xl-history__main:focus-visible {
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
   outline-offset: -2px;
 }
 
@@ -1070,22 +1114,29 @@
 }
 
 .xl-history__mark {
-  border-radius: 2px;
+  border-radius: var(--xl-radius-2xs);
   background-color: var(--xl-bg-warning-soft);
   color: var(--xl-fg-strong);
 }
 
 .xl-history__more {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 3px;
+  border-radius: var(--xl-radius-xs);
   color: var(--xl-fg-muted);
   opacity: 0;
   transition: opacity var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-history__more::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
 }
 
 .xl-history__item:hover .xl-history__more,
@@ -1100,20 +1151,25 @@
 
 .xl-history__more:focus-visible {
   opacity: 1;
-  outline: var(--xl-focus-ring) solid var(--xl-accent);
+  outline: var(--xl-focus-ring) solid var(--xl-focus-ring-color);
 }
 
 .xl-history__rename {
   width: 100%;
-  height: 24px;
+  height: 28px;
   padding: 0 6px;
-  border: 1px solid var(--xl-accent);
-  border-radius: 3px;
+  border: 1px solid var(--xl-focus-ring-color);
+  border-radius: var(--xl-radius-xs);
   outline: none;
   background-color: var(--xl-bg-input);
   color: var(--xl-fg);
   font-size: var(--xl-fs);
   user-select: text;
+}
+
+.xl-history__rename:focus-visible {
+  outline: none;
+  box-shadow: var(--xl-focus-glow);
 }
 
 .xl-history__skeleton {
@@ -1139,7 +1195,7 @@
   text-align: center;
 }
 
-.xl-history__empty .codicon {
+.xl-history__empty .xl-icon {
   font-size: 26px;
 }
 
@@ -1156,16 +1212,16 @@
 }
 
 /* ---------- 窄面板降级 ----------
- * 容器查询看的是 AI 面板自身宽度（可被 Sash 拖窄），不是窗口宽度：
- * 340px 默认宽度下工具行仍能容纳 3 个选择器 + 2 个图标按钮（实测 302px / 可用 308px）。
- * 只收紧间距与图标按钮，不动标签宽度：4 字标签保持完整，更长文本仍走 ellipsis。 */
-@container (max-width: 360px) {
+ * 容器查询看的是 AI 面板自身宽度（可被 Sash 拖窄），不是窗口宽度。
+ * 三个选择器按"信息价值"逐级让位：先丢装饰性 chevron，再丢图标，
+ * 名称与摘要永远保留 —— 宁可少装饰，也不要把「手动审批」压成「手…」。 */
+@container (max-width: 400px) {
   .xl-composer__tools {
     gap: 2px;
   }
 
   .xl-composer__group {
-    gap: 2px;
+    gap: 4px;
   }
 
   /* 装饰用分隔线让位：被隐藏时它两侧的 margin 也一并消失 */
@@ -1174,14 +1230,37 @@
   }
 
   .xl-composer__tools .xl-select--compact {
-    max-width: 84px;
+    max-width: 112px;
   }
 
   .xl-composer__tools .xl-select__label {
-    max-width: 48px;
+    max-width: 76px;
+  }
+}
+
+@container (max-width: 340px) {
+  /* 再窄就丢选项图标（触发器上的 icon），文字优先 */
+  .xl-composer__tools .xl-select--compact>.xl-icon:first-child,
+  .xl-composer__tools .xl-select__icon {
+    display: none;
   }
 
-  .xl-composer__tools .xl-iconbtn--24 {
+  /* 徽章让位：模型名比「推荐」这种标签更重要（弹层里仍然显示徽章） */
+  .xl-composer__tools .xl-select--compact .xl-badge {
+    display: none;
+  }
+
+  .xl-composer__tools .xl-select--compact {
+    max-width: 104px;
+    padding: 0 3px;
+  }
+
+  /* 三个芯片此刻只剩文字，靠间距把它们读成三段而不是一句话 */
+  .xl-composer__group {
+    gap: 8px;
+  }
+
+  .xl-btn.xl-composer__send {
     width: 28px;
     height: 28px;
   }
@@ -1189,5 +1268,90 @@
   /* 字数提示让位：发送 / 停止按钮必须保留在工具行右端 */
   .xl-composer__count {
     display: none;
+  }
+}
+
+/* 用户主动终止本轮生成后的提示：一行小字 + 左侧发丝线，不再套底色卡片 */
+.xl-msg__cancelled {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 2px 0 2px 10px;
+  border: 0;
+  border-left: 1px solid var(--xl-border);
+  border-radius: 0;
+  background: none;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-xs);
+}
+
+.xl-msg__cancelled .xl-icon {
+  font-size: 12px;
+}
+
+.xl-msg__cancelled-hint {
+  margin-left: auto;
+  color: var(--xl-fg-dim);
+}
+
+/* 历史消息顶部「加载更早」入口：无底色无描边，靠墨色与圆角承载 */
+.xl-messages__earlier {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px auto 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--xl-fg-muted);
+  font-size: var(--xl-fs-xs);
+  cursor: pointer;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-messages__earlier:hover:not(:disabled) {
+  background: var(--xl-bg-hover);
+  color: var(--xl-fg-strong);
+}
+
+.xl-messages__earlier:disabled {
+  cursor: default;
+  opacity: var(--xl-opacity-disabled);
+}
+
+/* 「已终止」提示里的续跑按钮：与提示同高，弱化但有明确点击区域。
+ * 悬浮只换填充色与文字色，不描边（全局按钮约定）。 */
+.xl-msg__cancelled-resume {
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--xl-bg-elevated);
+  color: var(--xl-fg);
+  font-size: var(--xl-fs-xs);
+  cursor: pointer;
+  transition:
+    background-color var(--xl-dur-fast) var(--xl-ease),
+    color var(--xl-dur-fast) var(--xl-ease);
+}
+
+.xl-msg__cancelled-resume:hover {
+  background: var(--xl-btn-primary-bg);
+  color: var(--xl-fg-on-accent);
+}
+
+/* 不支持 backdrop-filter 时 AI 面板 / 历史抽屉退回不透明底 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .xl-ai {
+    background-color: var(--xl-material-fallback);
+  }
+
+  .xl-history {
+    background-color: var(--xl-material-popup-fallback);
   }
 }

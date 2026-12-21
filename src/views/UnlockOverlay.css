@@ -1,0 +1,108 @@
+/* 登录成功后「解锁工作台」终端过场：约 1.2s 自动淡出 */
+
+.xa-unlock {
+  position: fixed;
+  inset: 0;
+  z-index: var(--xl-z-reveal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--xl-bg-editor);
+  color: var(--xl-fg);
+  animation: xa-unlock-out 240ms var(--xl-ease) 1020ms forwards;
+  pointer-events: none;
+}
+
+.xa-unlock__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(460px, calc(100vw - 48px));
+  font-family: var(--xl-font-mono);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+
+.xa-unlock__line {
+  margin: 0;
+  opacity: 0;
+  animation: xa-unlock-line 240ms var(--xl-ease-decelerate) both;
+}
+
+.xa-unlock__line--brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--xl-fg-strong);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.xa-unlock__line--cmd {
+  color: var(--xl-fg-muted);
+}
+
+.xa-unlock__prompt {
+  margin-right: 4px;
+  color: var(--xl-accent);
+  font-weight: 600;
+}
+
+.xa-unlock__welcome {
+  margin-top: 6px;
+  color: var(--xl-fg-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.xa-unlock__bar {
+  position: relative;
+  height: 3px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background-color: var(--xl-bg-inactive-sel);
+  overflow: hidden;
+}
+
+.xa-unlock__bar span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--xl-accent);
+  transform-origin: left center;
+  animation: xa-unlock-bar 900ms var(--xl-ease-decelerate) both;
+}
+
+@keyframes xa-unlock-line {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes xa-unlock-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes xa-unlock-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xa-unlock {
+    display: none;
+  }
+}
